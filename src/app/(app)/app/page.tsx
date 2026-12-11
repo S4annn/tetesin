@@ -62,7 +62,7 @@ export default async function Dashboard() {
   const actions: { href: string; d: string; c: string; title: string; sub: string; n?: number }[] = [
     ...(canDeposit ? [{ href: "/setor", d: P.drop, c: "amb", title: t("Setor jelantah", "Deposit oil"), sub: t("Buat tiket, bawa ke drop point", "Make a ticket, take it to a drop point") }] : []),
     { href: "/peta", d: P.map, c: "tl", title: t("Peta drop point", "Drop point map"), sub: t("Cari yang terdekat dan masih muat", "Find the nearest one with space") },
-    { href: "/dompet", d: P.wallet, c: "nv", title: t("Dompet", "Wallet"), sub: t("Cairkan poin ke e-wallet atau pulsa", "Cash out to e-wallet or phone credit") },
+    { href: "/dompet", d: P.wallet, c: "ind", title: t("Dompet", "Wallet"), sub: t("Cairkan poin ke e-wallet atau pulsa", "Cash out to e-wallet or phone credit") },
     ...(profile.role === "mitra" || isAdmin ? [{ href: "/mitra", d: P.scan, c: "gr", title: t("Verifikasi setoran", "Verify deposits"), sub: t("Timbang dan terima tiket", "Weigh and accept tickets") }] : []),
     ...(profile.role === "pengepul" || isAdmin ? [{ href: "/pengepul", d: P.truck, c: "pp", title: t("Jemput jerigen", "Collect jerrycans"), sub: t("Lihat drop point yang hampir penuh", "See drop points that are nearly full") }] : []),
     ...(profile.role === "kos" ? [{ href: "/mitra/daftar", d: P.shop, c: "gr", title: t("Jadi mitra", "Become a partner"), sub: t("Punya warung atau bank sampah? Jadikan drop point", "Run a shop or waste bank? Make it a drop point") }] : []),
