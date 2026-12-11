@@ -496,3 +496,21 @@ html[data-theme=dark] .dlist .gA{background:#3a2a10;color:#ffc46b}html[data-them
 .dhead{align-items:flex-start}
 }
 @media(prefers-reduced-motion:reduce){.qa,.queue,.dprog i{transition:none}.qa:hover,.queue:hover{transform:none}}
+
+/* ===== Kontak WhatsApp ===== */
+.waic{width:22px;height:22px;flex:none}.waic .wah{fill:var(--wah,#25d366)}
+.ask{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 28px;align-items:center;padding:clamp(22px,3.4vw,36px);border-radius:28px;background:var(--surf);border:1px solid var(--line);box-shadow:var(--sh2);position:relative;overflow:hidden}
+.ask::before{content:"";position:absolute;right:-70px;top:-70px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgb(37 211 102/.18),transparent 70%)}
+.askT{display:flex;gap:16px;align-items:flex-start;position:relative}
+.askT h2{margin-bottom:6px}.askT p{margin:0;color:var(--soft)}
+.askI{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;flex:none;background:#25d366;color:#fff;--wah:#25d366;box-shadow:0 12px 24px -12px #1a9e4b}
+.askI .waic{width:30px;height:30px}
+.askB{display:grid;gap:10px;justify-items:stretch;position:relative}.askB .muted{text-align:center}
+.btn.wa{background:#1fa855;color:#fff;--wah:#1fa855;box-shadow:0 10px 22px -12px #157a3d}.btn.wa:hover{background:#1b964b}
+html[data-theme=dark] .ask::before{background:radial-gradient(circle,rgb(37 211 102/.14),transparent 70%)}
+.wafloat{position:fixed;right:20px;bottom:20px;z-index:50;display:flex;align-items:center;gap:8px;min-height:52px;padding:10px 18px 10px 14px;border-radius:999px;background:#1fa855;color:#fff;--wah:#1fa855;font:700 15px var(--ff);text-decoration:none;box-shadow:0 14px 30px -12px rgb(21 122 61/.8);opacity:0;transform:translateY(16px) scale(.96);pointer-events:none;transition:opacity .25s,transform .25s}
+.wafloat.on{opacity:1;transform:none;pointer-events:auto}
+.wafloat:hover{background:#1b964b}
+.wafloat .waic{width:26px;height:26px}
+@media(max-width:640px){.ask{grid-template-columns:minmax(0,1fr)}.askT{flex-direction:column}.wafloat{right:14px;bottom:14px;padding:12px}.wafloat span{display:none}}
+@media(prefers-reduced-motion:reduce){.wafloat{transition:none}}

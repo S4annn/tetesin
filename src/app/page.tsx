@@ -6,6 +6,8 @@ import Finder from "@/components/landing/Finder";
 import Reveal from "@/components/landing/Reveal";
 import Still from "@/components/landing/Still";
 import SiteFooter from "@/components/SiteFooter";
+import { WaFloat, WaIcon } from "@/components/landing/WhatsApp";
+import { CONTACT_EMAIL, WA_NUMBER, waLink } from "@/lib/contact";
 import { pipeSvg, PLACES, JOURNEY } from "@/components/landing/art";
 import { loadSettings } from "@/lib/settings.server";
 import { split } from "@/lib/settings";
@@ -165,12 +167,30 @@ export default async function Home() {
           <details><summary>{t("Kalau tiket setor tidak jadi dipakai?", "What if I don't use a deposit ticket?")}</summary><p>{t("Tiket yang tidak diverifikasi dalam 3 hari otomatis kedaluwarsa. Tidak ada poin yang berkurang.", "Tickets that aren't verified within 3 days expire automatically. You don't lose any points.")}</p></details>
         </div></section>
 
+        {(WA_NUMBER || CONTACT_EMAIL) && (
+          <section className="band" id="kontak" style={{ paddingTop: 0 }}><div className="wrap" style={{ maxWidth: 860 }}><div className="ask">
+            <div className="askT">
+              <span className="askI" aria-hidden="true"><WaIcon /></span>
+              <div>
+                <h2>{t("Punya pertanyaan?", "Got a question?")}</h2>
+                <p>{t("Tanya soal setor jelantah, jadi mitra drop point, atau pencairan poin. Tim Tetesin membalas langsung lewat WhatsApp.", "Ask about dropping off oil, becoming a drop point partner or cashing out points. The Tetesin team replies on WhatsApp.")}</p>
+              </div>
+            </div>
+            <div className="askB">
+              {WA_NUMBER && <a className="btn wa" href={waLink(t("Halo Tetesin, saya mau tanya...", "Hi Tetesin, I have a question..."))} target="_blank" rel="noopener noreferrer"><WaIcon />{t("Chat lewat WhatsApp", "Chat on WhatsApp")}</a>}
+              {CONTACT_EMAIL && <a className="btn sec" href={`mailto:${CONTACT_EMAIL}`}>{t("Kirim email", "Send an email")}</a>}
+              {CONTACT_EMAIL && <span className="muted">{CONTACT_EMAIL}</span>}
+            </div>
+          </div></div></section>
+        )}
+
         <section className="band" style={{ paddingTop: 0 }}><div className="wrap"><div className="cta">
           <div><h2>{t("Mulai dari satu botol di dapur kosmu", "Start with one bottle in your kitchen")}</h2><p style={{ margin: 0 }}>{t("Daftar dengan akun Google atau nomor HP, tandai lokasi kos, dan lihat drop point terdekat.", "Sign up with Google or your phone number, mark where you live, and see the nearest drop points.")}</p></div>
           <div className="ctaR"><Still k="jer" className="ctaImg" /><Link className="btn amb" href={start}>{loggedIn ? openApp : t("Daftar sekarang", "Sign up now")}</Link></div>
         </div></div></section>
       </main>
       <SiteFooter />
+      <WaFloat />
     </div>
   );
 }
