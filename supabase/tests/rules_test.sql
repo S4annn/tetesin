@@ -1,0 +1,155 @@
+-- Uji aturan bisnis dan RLS. Jalankan lewat scripts/test-db.sh (Postgres lokal + supabase_stub.sql).
+\set ON_ERROR_STOP on
+\set QUIET on
+\o /dev/null
+
+create schema t;
+grant usage on schema t to anon, authenticated;
+-- Jalankan SQL dan pastikan gagal dengan pesan yang cocok.
+create function t.fails(q text, pat text) returns void language plpgsql as $$
+begin
+  execute q;
+  raise exception 'SEHARUSNYA GAGAL: %', q;
+exception when others then
+  if sqlerrm like 'SEHARUSNYA GAGAL%' then raise; end if;
+  if sqlerrm !~* pat then raise exception 'Pesan salah untuk %: % (harap: %)', q, sqlerrm, pat; end if;
+end $$;
+create function t.eq(got anyelement, want anyelement, what text) returns void language plpgsql as $$
+begin
+  if got is distinct from want then raise exception 'GAGAL %: dapat %, harap %', what, got, want; end if;
+  raise notice 'ok  %', what;
+end $$;
+grant execute on all functions in schema t to anon, authenticated;
+
+-- pengguna uji
+insert into auth.users (id, phone) values
+  ('00000000-0000-0000-0000-00000000000a', '6281200000001'),  -- kos1
+  ('00000000-0000-0000-0000-00000000000b', '6281200000002'),  -- kos2
+  ('00000000-0000-0000-0000-00000000000c', '6281200000003'),  -- calon mitra
+  ('00000000-0000-0000-0000-00000000000d', '6281200000004'),  -- pengepul
+  ('00000000-0000-0000-0000-00000000000e', '6281200000005');  -- admin
+select set_config('tetesin.bypass', 'on', false);
+update public.profiles set role = 'pengepul' where id = '00000000-0000-0000-0000-00000000000d';
+update public.profiles set role = 'admin' where id = '00000000-0000-0000-0000-00000000000e';
+select set_config('tetesin.bypass', 'off', false);
+select t.eq((select count(*)::int from public.profiles), 5, 'profil dibuat otomatis dari auth.users');
+
+-- ===== calon mitra mendaftarkan drop point
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000c', false);
+insert into public.drop_points (name, address, hours, lat, lng, capacity_liters)
+  values ('Warung Bu Sri', 'Gang Kos 1 No. 4', '07.00-21.00', -7.7700, 110.3770, 20);
+select t.eq((select status::text from public.drop_points), 'menunggu', 'drop point baru berstatus menunggu');
+select t.eq((select owner_id from public.drop_points), '00000000-0000-0000-0000-00000000000c'::uuid, 'pemilik = pendaftar');
+select t.fails($$insert into public.drop_points (name, address, lat, lng, fill_liters) values ('Curang', 'x x x', 0, 0, 99)$$, 'permission denied');
+select t.fails($$update public.drop_points set status = 'aktif'$$, 'permission denied');
+select t.fails($$select public.set_drop_point_status((select id from public.drop_points), 'aktif')$$, 'Khusus admin');
+reset role;
+
+set role anon;
+select set_config('request.jwt.claim.sub', '', false);
+select t.eq((select count(*)::int from public.drop_points), 0, 'anon tidak melihat drop point yang belum aktif');
+reset role;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000e', false);
+select public.set_drop_point_status((select id from public.drop_points), 'aktif');
+reset role;
+select t.eq((select role::text from public.profiles where id = '00000000-0000-0000-0000-00000000000c'), 'mitra', 'pemilik otomatis jadi mitra');
+
+set role anon;
+select set_config('request.jwt.claim.sub', '', false);
+select t.eq((select count(*)::int from public.nearest_drop_points(-7.7705, 110.3772)), 1, 'anon bisa cari drop point terdekat');
+select t.eq((select distance_m from public.nearest_drop_points(-7.7705, 110.3772)) between 50 and 70, true, 'jarak dihitung dalam meter');
+select t.fails($$select * from public.deposits$$, 'permission denied');
+select t.fails($$select public.create_deposit((select id from public.drop_points), 1, 'A')$$, 'permission denied');
+reset role;
+
+-- ===== anak kos membuat setoran
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
+select set_config('t.code', (select code from public.create_deposit((select id from public.drop_points), 1.5, 'A')), false);
+select t.eq(current_setting('t.code') ~ '^TS-[0-9A-F]{6}$', true, 'kode setoran berformat TS-XXXXXX');
+select t.fails($$update public.deposits set status = 'diterima'$$, 'permission denied');
+select t.fails($$insert into public.points_ledger (user_id, delta, reason) values (auth.uid(), 99999, 'setoran')$$, 'permission denied');
+select t.fails($$select public.create_deposit((select id from public.drop_points), 25, 'A')$$, 'antara 0,1 dan 20');
+select t.fails($$select public.create_deposit((select id from public.drop_points), 9, 'A')$$, 'Batas harian');
+select t.fails($$update public.profiles set role = 'admin' where id = auth.uid()$$, 'tidak bisa diubah|permission denied');
+update public.profiles set name = 'Dina', kos_lat = -7.771, kos_lng = 110.378 where id = auth.uid();
+select t.eq((select name from public.profiles where id = auth.uid()), 'Dina', 'pengguna bisa ubah nama sendiri');
+select t.eq((select count(*)::int from public.profiles), 1, 'pengguna hanya melihat profil sendiri');
+select t.fails($$select public.verify_deposit(current_setting('t.code'), true, 1.5, 'A')$$, 'bukan untuk drop point kamu');
+reset role;
+
+-- kos lain tidak bisa melihat setoran kos1
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000b', false);
+select t.eq((select count(*)::int from public.deposits), 0, 'kos lain tidak melihat setoran orang');
+reset role;
+
+-- ===== mitra memverifikasi
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000c', false);
+select t.fails($$select public.create_deposit((select id from public.drop_points), 1, 'A')$$, 'milik sendiri');
+select t.eq((select count(*)::int from public.deposits), 1, 'mitra melihat setoran di drop point miliknya');
+select t.fails($$select public.verify_deposit(current_setting('t.code'), false, null, null, 'x')$$, 'alasan');
+select t.fails($$select public.verify_deposit(current_setting('t.code'), true, 30, 'A')$$, 'Jerigen penuh');
+select t.eq((select points from public.verify_deposit(lower(current_setting('t.code')), true, 1.4, 'B')), 548,
+  'poin = 1,4 L x 7000 x 70% x 0,8 / 10');
+select t.fails($$select public.verify_deposit(current_setting('t.code'), true, 1.4, 'B')$$, 'sudah diterima');
+select t.eq(public.my_balance(), 117, 'mitra dapat bagian 15%');
+select t.eq((select fill_liters from public.drop_points), 1.4::numeric, 'isi jerigen bertambah');
+reset role;
+
+-- ===== saldo dan pencairan
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
+select t.eq(public.my_balance(), 548, 'saldo kos1');
+select t.eq((select status::text from public.deposits where code = current_setting('t.code')), 'diterima', 'kos1 melihat setoran diterima');
+select t.fails($$select public.request_payout(500, 'pulsa', '081200000001')$$, 'Minimal pencairan');
+select t.fails($$select public.admin_adjust_points(auth.uid(), 5000, 'curang')$$, 'Khusus admin');
+reset role;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000e', false);
+select public.admin_adjust_points('00000000-0000-0000-0000-00000000000a', 1000, 'bonus pilot');
+reset role;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
+select t.fails($$select public.request_payout(5000, 'pulsa', '081200000001')$$, 'tidak cukup');
+select set_config('t.payout', (select id::text from public.request_payout(1200, 'ewallet', '081200000001')), false);
+select t.eq(public.my_balance(), 348, 'saldo langsung dipotong saat pengajuan');
+select t.fails($$select public.request_payout(1000, 'pulsa', '081200000001')$$, 'tidak cukup|diproses');
+reset role;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000e', false);
+select public.process_payout(current_setting('t.payout')::uuid, false, 'Nomor e-wallet tidak aktif');
+select t.fails($$select public.process_payout(current_setting('t.payout')::uuid, true)$$, 'sudah ditolak');
+reset role;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
+select t.eq(public.my_balance(), 1548, 'pencairan ditolak, poin kembali');
+select t.eq((select count(*)::int from public.points_ledger), 4, 'buku besar mencatat 4 mutasi');
+-- batas harian: 1,5 L sudah diterima hari ini, jadi 8,5 L masih boleh, 9 L tidak
+select t.fails($$select public.create_deposit((select id from public.drop_points), 9, 'A')$$, 'Batas harian');
+select t.eq((select status::text from public.create_deposit((select id from public.drop_points), 8.5, 'A')), 'menunggu', 'setoran dalam batas harian diterima');
+select t.fails($$select public.record_pickup((select id from public.drop_points), 1)$$, 'Hanya pengepul');
+reset role;
+
+-- ===== pengepul menjemput
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000d', false);
+select t.fails($$select public.record_pickup((select id from public.drop_points), 100)$$, 'isi jerigen');
+select t.eq((select liters from public.record_pickup((select id from public.drop_points), 1.4, 'Jemput sore')), 1.4::numeric, 'penjemputan tercatat');
+select t.eq((select fill_liters from public.drop_points), 0::numeric, 'jerigen kosong lagi setelah dijemput');
+select t.fails($$update public.drop_points set fill_liters = 0$$, 'permission denied');
+reset role;
+
+-- ===== kedaluwarsa
+update public.deposits set expires_at = now() - interval '1 minute' where status = 'menunggu';
+select t.eq(public.expire_old_deposits(), 1, 'setoran lewat batas waktu ditandai kedaluwarsa');
+
+\echo SEMUA UJI LULUS
