@@ -134,10 +134,57 @@ export default function HeroScene() {
         cam.position.set(px * Math.cos(an) - pz * Math.sin(an), (6.8 + my * 0.6) * d * k * (1 - 0.2 * q), px * Math.sin(an) + pz * Math.cos(an));
         cam.lookAt(0, 0.6, -0.6); R.render(S, cam);
       }
+      // Titik-titik tepi diorama (dunia), untuk menghitung di mana adegan jatuh di layar.
+      S.updateMatrixWorld(true);
+      const pts: import("three").Vector3[] = [];
+      S.traverse((o) => {
+        const m = o as import("three").Mesh;
+        if (!m.isMesh) return;
+        const g = m.geometry as import("three").BufferGeometry & { parameters?: { radiusTop?: number; radiusBottom?: number; height?: number } };
+        if (g.type === "CylinderGeometry" && g.parameters) {
+          const { radiusTop = 1, radiusBottom = 1, height = 1 } = g.parameters;
+          for (let i = 0; i < 32; i++) {
+            const a = (i / 32) * PI * 2;
+            pts.push(new T.Vector3(Math.cos(a) * radiusTop, height / 2, Math.sin(a) * radiusTop).applyMatrix4(m.matrixWorld));
+            pts.push(new T.Vector3(Math.cos(a) * radiusBottom, -height / 2, Math.sin(a) * radiusBottom).applyMatrix4(m.matrixWorld));
+          }
+          return;
+        }
+        if (!g.boundingBox) g.computeBoundingBox();
+        const b = g.boundingBox!;
+        for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y + 0.15]) for (const z of [b.min.z, b.max.z]) pts.push(new T.Vector3(x, y, z).applyMatrix4(m.matrixWorld));
+      });
+      const hcopy = hero.querySelector<HTMLElement>(".hcopy");
+      const v = new T.Vector3();
+      // Atas dan bawah adegan dalam piksel kanvas, dari pose kamera akhir (tanpa gerak kursor).
+      function span(h: number) {
+        const saved = cam.position.clone();
+        const vw = cv!.clientWidth, d = vw > 820 ? (vw < 1200 ? 2.05 : 1.8) : (vw < 600 ? 2.35 : 2.1);
+        cam.position.set(9.5 * d, 6.8 * d, 13.5 * d); cam.lookAt(0, 0.6, -0.6); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+        let top = Infinity, bottom = -Infinity;
+        for (const p of pts) { const y = (1 - v.copy(p).project(cam).y) / 2 * h; if (y < top) top = y; if (y > bottom) bottom = y; }
+        cam.position.copy(saved);
+        return { top, bottom };
+      }
       function frame() {
         const w = cv!.clientWidth, h = cv!.clientHeight; if (!w || !h) return;
         R.setSize(w, h, false); cam.aspect = w / h; const wide = w > 820;
-        cam.fov = wide ? 24 : 32; cam.setViewOffset(w, h, 0, -h * (wide ? 0.25 : 0.2), w, h); cam.updateProjectionMatrix(); draw();
+        cam.fov = wide ? 24 : 32; cam.clearViewOffset(); cam.updateProjectionMatrix();
+        // Ruang untuk adegan: di bawah teks hero (dengan jarak) sampai sebelum kotak hitung yang menumpuk di bawah panel.
+        const hr = hero.getBoundingClientRect();
+        const textBottom = hcopy ? hcopy.getBoundingClientRect().bottom - hr.top : h * 0.45;
+        const fw = document.querySelector(".finderWrap")?.getBoundingClientRect();
+        const areaTop = textBottom + (wide ? 44 : 32);
+        const areaBottom = Math.min(h, fw && fw.top > hr.top ? fw.top - hr.top : h) - 6;
+        const avail = Math.max(120, areaBottom - areaTop);
+        let s = span(h);
+        if (s.bottom - s.top > avail) {
+          // Adegan lebih tinggi dari ruangnya: perkecil dengan memperlebar sudut pandang.
+          cam.fov = (2 * Math.atan(Math.tan((cam.fov * PI) / 360) * ((s.bottom - s.top) / avail)) * 180) / PI;
+          cam.updateProjectionMatrix(); s = span(h);
+        }
+        const want = areaTop + Math.max(0, (avail - (s.bottom - s.top)) * 0.45);
+        cam.setViewOffset(w, h, 0, s.top - want, w, h); cam.updateProjectionMatrix(); draw();
       }
       function tick(now: number) {
         if (!running || !visible || disposed) { loop = false; return; }
@@ -145,12 +192,12 @@ export default function HeroScene() {
         bottles.forEach((b, i) => { const x = ((t * 0.55 + i * 1.3) % 6.5) - 3.2; b.position.x = x; b.visible = x < 2.9; });
         coin.position.y = 2.35 + Math.sin(t * 1.6) * 0.12; coin.rotation.y = t * 1.2; draw(); raf = requestAnimationFrame(tick);
       }
-      const ro = new ResizeObserver(frame); ro.observe(cv);
+      const ro = new ResizeObserver(frame); ro.observe(cv); if (hcopy) ro.observe(hcopy);
       const io = new IntersectionObserver((es) => { visible = es[0].isIntersecting; if (visible && running && !loop) raf = requestAnimationFrame(tick); });
       io.observe(cv);
       const onMove = (e: PointerEvent) => { const r = hero.getBoundingClientRect(); mx = (e.clientX - r.left) / r.width - 0.5; my = (e.clientY - r.top) / r.height - 0.5; if (!loop) draw(); };
       hero.addEventListener("pointermove", onMove);
-      document.fonts?.ready.then(() => { if (disposed) return; paintSign(); tex.needsUpdate = true; if (!loop) draw(); });
+      document.fonts?.ready.then(() => { if (disposed) return; paintSign(); tex.needsUpdate = true; frame(); });
 
       // Gambar diam untuk bagian di bawah hero: objek yang sama dirender sekali ke PNG, jadi satu halaman memakai satu dunia.
       function stills() {
