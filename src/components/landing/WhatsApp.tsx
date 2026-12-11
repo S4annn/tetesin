@@ -18,8 +18,10 @@ export function WaFloat() {
   const [show, setShow] = useState(false);
   useEffect(() => {
     const onScroll = () => setShow(window.scrollY > window.innerHeight * 0.6);
+    // Cek juga sekali setelah tampil, untuk pengunjung yang datang lewat tautan ke bagian bawah halaman.
+    const raf = requestAnimationFrame(onScroll);
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener("scroll", onScroll); };
   }, []);
   if (!WA_NUMBER) return null;
   return (

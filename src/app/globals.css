@@ -502,7 +502,7 @@ html[data-theme=dark] .dlist .gA{background:#3a2a10;color:#ffc46b}html[data-them
 .ask{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 28px;align-items:center;padding:clamp(22px,3.4vw,36px);border-radius:28px;background:var(--surf);border:1px solid var(--line);box-shadow:var(--sh2);position:relative;overflow:hidden}
 .ask::before{content:"";position:absolute;right:-70px;top:-70px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgb(37 211 102/.18),transparent 70%)}
 .askT{display:flex;gap:16px;align-items:flex-start;position:relative}
-.askT h2{margin-bottom:6px}.askT p{margin:0;color:var(--soft)}
+.askT h2{margin-bottom:6px;font-size:clamp(26px,3vw,34px)}.askT p{margin:0;color:var(--soft)}
 .askI{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;flex:none;background:#25d366;color:#fff;--wah:#25d366;box-shadow:0 12px 24px -12px #1a9e4b}
 .askI .waic{width:30px;height:30px}
 .askB{display:grid;gap:10px;justify-items:stretch;position:relative}.askB .muted{text-align:center}
