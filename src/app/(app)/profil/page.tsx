@@ -33,7 +33,7 @@ export default async function ProfilPage({ searchParams }: PageProps<"/profil">)
             {user.email && <><dt>Email</dt><dd>{user.email}</dd></>}
             {(profile.phone || !user.email) && <><dt>{t("Nomor HP", "Phone number")}</dt><dd>{displayPhone(profile.phone) || "-"}</dd></>}
             <dt>{t("Peran", "Role")}</dt><dd>{labels(lang).role[profile.role]}</dd>
-            <dt>{t("Lokasi kos", "Home location")}</dt><dd>{profile.kos_lat != null ? t("Sudah ditandai", "Marked") : t("Belum ditandai", "Not marked yet")}</dd>
+            <dt>{t("Lokasi", "Location")}</dt><dd>{profile.kos_lat != null ? t("Sudah ditandai", "Marked") : t("Belum ditandai", "Not marked yet")}</dd>
             <dt>{t("Bergabung", "Joined")}</dt><dd>{date(profile.created_at, lang)}</dd>
           </dl>
           <p className="muted" style={{ marginTop: 12 }}>{t("Peran mitra didapat setelah drop point disetujui. Peran pengepul diberikan admin setelah kamu mengajukan diri.", "You become a partner once your drop point is approved. An admin gives the collector role after you apply.")}</p>

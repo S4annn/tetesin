@@ -58,14 +58,14 @@ export default async function Dashboard() {
   const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: "Asia/Jakarta" }).format(new Date()));
   const greet = hour < 11 ? t("Selamat pagi", "Good morning") : hour < 15 ? t("Selamat siang", "Good afternoon") : hour < 18 ? t("Selamat sore", "Good afternoon") : t("Selamat malam", "Good evening");
 
-  // Menu cepat menyesuaikan peran: anak kos, mitra, pengepul, admin.
+  // Menu cepat menyesuaikan peran: pengguna, mitra, pengepul, admin.
   const actions: { href: string; d: string; c: string; title: string; sub: string; n?: number }[] = [
     ...(canDeposit ? [{ href: "/setor", d: P.drop, c: "amb", title: t("Setor jelantah", "Deposit oil"), sub: t("Buat tiket, bawa ke drop point", "Make a ticket, take it to a drop point") }] : []),
     { href: "/peta", d: P.map, c: "tl", title: t("Peta drop point", "Drop point map"), sub: t("Cari yang terdekat dan masih muat", "Find the nearest one with space") },
     { href: "/dompet", d: P.wallet, c: "nv", title: t("Dompet", "Wallet"), sub: t("Cairkan poin ke e-wallet atau pulsa", "Cash out to e-wallet or phone credit") },
     ...(profile.role === "mitra" || isAdmin ? [{ href: "/mitra", d: P.scan, c: "gr", title: t("Verifikasi setoran", "Verify deposits"), sub: t("Timbang dan terima tiket", "Weigh and accept tickets") }] : []),
     ...(profile.role === "pengepul" || isAdmin ? [{ href: "/pengepul", d: P.truck, c: "pp", title: t("Jemput jerigen", "Collect jerrycans"), sub: t("Lihat drop point yang hampir penuh", "See drop points that are nearly full") }] : []),
-    ...(profile.role === "kos" ? [{ href: "/mitra/daftar", d: P.shop, c: "gr", title: t("Jadi mitra", "Become a partner"), sub: t("Punya warung? Jadikan drop point", "Own a shop? Make it a drop point") }] : []),
+    ...(profile.role === "kos" ? [{ href: "/mitra/daftar", d: P.shop, c: "gr", title: t("Jadi mitra", "Become a partner"), sub: t("Punya warung atau bank sampah? Jadikan drop point", "Run a shop or waste bank? Make it a drop point") }] : []),
     ...(isAdmin ? [{ href: "/admin", d: P.shield, c: "co", title: "Admin", sub: adminWaiting ? t(`${adminWaiting} menunggu persetujuan`, `${adminWaiting} waiting for approval`) : t("Tidak ada yang menunggu", "Nothing waiting"), n: adminWaiting }] : []),
   ];
 
@@ -80,7 +80,7 @@ export default async function Dashboard() {
       </header>
 
       {profile.kos_lat == null && profile.role === "kos" && (
-        <div className="dnote"><Ic d={P.map} /><span>{t("Tandai lokasi kos supaya drop point terdekat muncul paling atas.", "Mark where you live so the nearest drop points show first.")}</span><Link className="btn sm" href="/peta">{t("Tandai di peta", "Mark on map")}</Link></div>
+        <div className="dnote"><Ic d={P.map} /><span>{t("Tandai lokasimu (rumah, kos, atau tempat usaha) supaya drop point terdekat muncul paling atas.", "Mark where you live so the nearest drop points show first.")}</span><Link className="btn sm" href="/peta">{t("Tandai di peta", "Mark on map")}</Link></div>
       )}
 
       <section className="dtop">

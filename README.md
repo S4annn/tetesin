@@ -1,6 +1,6 @@
 # Tetesin
 
-Setetes jelantah, jadi poin. Tetesin menghubungkan anak kos yang punya minyak goreng bekas, warung atau laundry yang jadi drop point, dan pengepul yang membeli jelantah untuk biodiesel.
+Setetes jelantah, jadi poin. Tetesin menghubungkan siapa saja yang punya minyak goreng bekas (rumah tangga, anak kos, usaha kuliner), tempat yang jadi drop point (warung, bank sampah, masjid, pos RT, laundry), dan pengepul yang membeli jelantah untuk biodiesel.
 
 ## Isi repo
 
@@ -14,7 +14,7 @@ Setetes jelantah, jadi poin. Tetesin menghubungkan anak kos yang punya minyak go
 
 ## Cara kerja
 
-- **Anak kos** masuk dengan akun Google atau nomor HP, menandai lokasi kos, memilih drop point terdekat, membuat tiket setor (kode `TS-XXXXXX` + QR), lalu mencairkan poin.
+- **Pengguna** (semua orang yang mendaftar, tanpa memilih jenis pengguna; di database tetap bernilai `kos`) masuk dengan akun Google atau nomor HP, menandai lokasinya (rumah, kos, atau tempat usaha), memilih drop point terdekat, membuat tiket setor (kode `TS-XXXXXX` + QR), lalu mencairkan poin.
 - **Mitra** mendaftarkan warungnya. Setelah admin menyetujui, perannya otomatis jadi mitra. Mitra menimbang, memindai QR atau mengetik kode, lalu menerima atau menolak setoran. Mitra dapat bagian poin per liter.
 - **Pengepul** mengajukan diri dari halaman Profil, lalu admin menyetujuinya. Pengepul melihat drop point dari jerigen paling penuh dan mencatat liter yang diangkut.
 - **Admin** punya antrean persetujuan di `/admin`: drop point baru, pencairan poin, calon pengepul, dan tiket setoran lewat waktu. Setiap penolakan wajib diberi alasan yang dilihat pengguna, dan setiap tindakan admin tercatat di tab Riwayat (tabel `admin_log`). Admin juga mengubah peran, mengoreksi poin, dan mengatur harga.

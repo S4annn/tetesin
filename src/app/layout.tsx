@@ -19,11 +19,11 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(siteUrl),
     title: { default: title, template: "%s · Tetesin" },
     description: en
-      ? "Drop used cooking oil at a drop point near your boarding house, collect points, and swap them for e-wallet balance. Collectors pick up when the jerrycan is full."
-      : "Setor minyak goreng bekas ke drop point dekat kos, kumpulkan poin, tukar ke saldo e-wallet. Pengepul menjemput saat jerigen penuh.",
+      ? "Drop used cooking oil from your home, boarding house or business at a nearby drop point, collect points, and swap them for e-wallet balance. Collectors pick up when the jerrycan is full."
+      : "Setor minyak goreng bekas dari rumah, kos, atau usahamu ke drop point terdekat, kumpulkan poin, tukar ke saldo e-wallet. Pengepul menjemput saat jerigen penuh.",
     openGraph: {
       title,
-      description: en ? "Drop used cooking oil at a shop near you, earn points." : "Setor jelantah ke warung dekat kos, dapat poin.",
+      description: en ? "Drop used cooking oil at a drop point near you, earn points." : "Setor jelantah ke drop point terdekat, dapat poin.",
       locale: en ? "en_US" : "id_ID",
       type: "website",
     },

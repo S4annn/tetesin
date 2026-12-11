@@ -49,12 +49,12 @@ export default function MapClient({ userId, kos, canSetor }: { userId: string; k
     const { error } = await createClient().from("profiles").update({ kos_lat: p.lat, kos_lng: p.lng }).eq("id", userId);
     setBusy(false);
     if (error) { setErr(errorMessage(error, lang)); return; }
-    setMsg(t("Lokasi kos tersimpan.", "Home location saved.")); setHere(p); setPick(null); router.refresh();
+    setMsg(t("Lokasi tersimpan.", "Location saved.")); setHere(p); setPick(null); router.refresh();
   }
 
   const pins: Pin[] = [
     ...(list ?? []).map((d) => ({ id: d.id, lat: d.lat, lng: d.lng, label: `${d.name} · ${distance(d.distance_m)}`, kind: (Number(d.fill_liters) / Number(d.capacity_liters) >= 0.95 ? "dp-full" : "dp") as Pin["kind"] })),
-    ...(here ? [{ id: "me", lat: here.lat, lng: here.lng, label: t("Lokasi kos", "Your home"), kind: "me" as const }] : []),
+    ...(here ? [{ id: "me", lat: here.lat, lng: here.lng, label: t("Lokasimu", "Your location"), kind: "me" as const }] : []),
     ...(pick ? [{ id: "pick", lat: pick.lat, lng: pick.lng, label: t("Titik dipilih", "Selected spot"), kind: "pick" as const }] : []),
   ];
 
@@ -64,14 +64,14 @@ export default function MapClient({ userId, kos, canSetor }: { userId: string; k
         <Map center={origin} pins={pins} label={t("Peta drop point", "Drop point map")} onPick={(lat, lng) => { setPick({ lat, lng }); setMsg(""); }} onSelect={setSel} />
         <div className="row" style={{ marginTop: 0 }}>
           <button className="btn sec sm" type="button" onClick={locate} disabled={busy}>{t("Pakai lokasi saya", "Use my location")}</button>
-          <button className="btn sm" type="button" onClick={saveKos} disabled={busy || (!pick && !here) || (!pick && here === kos)}>{t("Simpan sebagai lokasi kos", "Save as my home")}</button>
+          <button className="btn sm" type="button" onClick={saveKos} disabled={busy || (!pick && !here) || (!pick && here === kos)}>{t("Simpan sebagai lokasiku", "Save as my location")}</button>
         </div>
-        <p className="muted" style={{ margin: 0 }}>{t("Klik peta untuk memilih titik lain. Lingkaran oranye: drop point, merah: hampir penuh, hijau: kos kamu.", "Click the map to pick another spot. Orange circle: drop point, red: nearly full, green: your home.")}</p>
+        <p className="muted" style={{ margin: 0 }}>{t("Klik peta untuk memilih titik lain. Lingkaran oranye: drop point, merah: hampir penuh, hijau: lokasimu.", "Click the map to pick another spot. Orange circle: drop point, red: nearly full, green: your location.")}</p>
         {err && <div className="err" role="alert">{err}</div>}
         {msg && <div className="okmsg" role="status">{msg}</div>}
       </div>
       <div className="card">
-        <h2 style={{ fontSize: 22 }}>{t("Terdekat dari", "Nearest to")} {pick ? t("titik dipilih", "the selected spot") : here ? t("kos", "your home") : t("pusat peta", "the map centre")}</h2>
+        <h2 style={{ fontSize: 22 }}>{t("Terdekat dari", "Nearest to")} {pick ? t("titik dipilih", "the selected spot") : here ? t("lokasimu", "your location") : t("pusat peta", "the map centre")}</h2>
         {list === null ? <p className="loading">{t("Mencari drop point...", "Finding drop points...")}</p>
           : list.length === 0 ? <div className="empty"><b>{t("Belum ada drop point aktif", "No active drop points yet")}</b>{t("Warung di dekatmu bisa mendaftar lewat menu Jadi mitra.", "Shops near you can sign up through Become a partner.")}</div>
           : <div className="list">{list.map((d) => {

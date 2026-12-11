@@ -51,7 +51,7 @@ type Labels = {
 
 const LABELS: Record<Lang, Labels> = {
   id: {
-    role: { kos: "Anak kos", mitra: "Mitra drop point", pengepul: "Pengepul", admin: "Admin" },
+    role: { kos: "Pengguna", mitra: "Mitra drop point", pengepul: "Pengepul", admin: "Admin" },
     status: { menunggu: "Menunggu", diterima: "Diterima", ditolak: "Ditolak", kedaluwarsa: "Kedaluwarsa" },
     payout: { diajukan: "Diproses", dibayar: "Dibayar", ditolak: "Ditolak" },
     method: { ewallet: "Saldo e-wallet", pulsa: "Pulsa", voucher: "Voucher warung" },
@@ -66,7 +66,7 @@ const LABELS: Record<Lang, Labels> = {
     },
   },
   en: {
-    role: { kos: "Resident", mitra: "Drop point partner", pengepul: "Collector", admin: "Admin" },
+    role: { kos: "User", mitra: "Drop point partner", pengepul: "Collector", admin: "Admin" },
     status: { menunggu: "Waiting", diterima: "Accepted", ditolak: "Rejected", kedaluwarsa: "Expired" },
     payout: { diajukan: "Processing", dibayar: "Paid", ditolak: "Rejected" },
     method: { ewallet: "E-wallet balance", pulsa: "Phone credit", voucher: "Shop voucher" },

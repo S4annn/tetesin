@@ -44,7 +44,7 @@ export default async function Privasi() {
         <li>Nomor HP, kalau kamu masuk dengan kode sekali pakai.</li>
         <li>Alamat email dan nama dari akun Google, kalau kamu masuk dengan Google.</li>
         <li>Nama panggilan yang kamu isi.</li>
-        <li>Titik lokasi kos, hanya kalau kamu menandainya di peta.</li>
+        <li>Titik lokasimu (rumah, kos, atau tempat usaha), hanya kalau kamu menandainya di peta.</li>
         <li>Catatan setoran, poin, dan pengajuan pencairan beserta nomor tujuan yang kamu isi.</li>
         <li>Untuk mitra: nama tempat, alamat, jam buka, dan titik lokasi drop point. Data ini tampil untuk umum di peta setelah disetujui.</li>
       </ul>

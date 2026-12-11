@@ -32,7 +32,7 @@ export default async function MasukPage({ searchParams }: PageProps<"/masuk">) {
           <path d="M15 84h90v46q0 8-8 8H23q-8 0-8-8z" fill="#f0910f" />
           <rect x="22" y="46" width="10" height="80" rx="5" fill="#fff" opacity=".7" />
         </svg>
-        <p className="muted" style={{ margin: 0 }}>{t("Satu botol dari tiap kos, satu jerigen di tiap gang.", "One bottle from every boarding house, one jerrycan on every street.")}</p>
+        <p className="muted" style={{ margin: 0 }}>{t("Satu botol dari tiap dapur, satu jerigen di tiap gang.", "One bottle from every kitchen, one jerrycan on every street.")}</p>
       </div>
       <div className="form"><div className="card">
         {sp.error === "profil" && <div className="err" role="alert">{t("Profil akunmu belum siap. Coba masuk lagi beberapa saat lagi.", "Your account profile isn't ready yet. Try signing in again in a moment.")}</div>}

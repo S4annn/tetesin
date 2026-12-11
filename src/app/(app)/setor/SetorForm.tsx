@@ -37,7 +37,7 @@ export default function SetorForm({ list, settings, initialDp, hasKos }: { list:
     <form className="split" onSubmit={submit} noValidate>
       <div className="card">
         <h2 style={{ fontSize: 22 }} id="dpL">{t("1. Pilih drop point", "1. Choose a drop point")}</h2>
-        {!hasKos && <p className="muted">{t("Urutan berdasarkan pusat kota.", "Sorted from the city centre.")} <Link href="/peta">{t("Tandai lokasi kos", "Mark where you live")}</Link> {t("supaya yang terdekat di atas.", "so the nearest show first.")}</p>}
+        {!hasKos && <p className="muted">{t("Urutan berdasarkan pusat kota.", "Sorted from the city centre.")} <Link href="/peta">{t("Tandai lokasimu", "Mark your location")}</Link> {t("supaya yang terdekat di atas.", "so the nearest show first.")}</p>}
         <div className="opts" role="group" aria-labelledby="dpL">
           {list.slice(0, 12).map((d) => {
             const full = Number(d.fill_liters) / Number(d.capacity_liters) >= 0.95;

@@ -17,7 +17,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getT } from "@/lib/i18n.server";
 
 const FEATURES = [
-  [["Peta drop point terdekat", "Nearest drop points on a map"], ["Tandai lokasi kos, lihat jarak dan isi jerigen tiap drop point sebelum berangkat.", "Mark where you live and check each drop point's distance and jerrycan level before you head out."],
+  [["Peta drop point terdekat", "Nearest drop points on a map"], ["Tandai lokasimu (rumah, kos, atau tempat usaha), lihat jarak dan isi jerigen tiap drop point sebelum berangkat.", "Mark your home, boarding house or business and check each drop point's distance and jerrycan level before you head out."],
     '<path d="M14 2a9 9 0 0 0-9 9c0 7 9 15 9 15s9-8 9-15a9 9 0 0 0-9-9z" fill="#d4452b"/><circle cx="14" cy="11" r="3.5" fill="#fff"/>'],
   [["Tiket setor dengan kode QR", "Deposit tickets with a QR code"], ["Buat tiket, tunjukkan QR ke penjaga. Penjaga menimbang, memindai, dan poin masuk otomatis.", "Create a ticket and show the QR to the attendant. They weigh, scan, and your points arrive automatically."],
     '<rect x="3" y="5" width="22" height="18" rx="4" fill="#0b8582"/><path d="M8 14l4 4 8-8" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/>'],
@@ -63,8 +63,8 @@ export default async function Home() {
               ))}
             </h1>
             <p className="lead in1">{en
-              ? <>Drop off used cooking oil at a shop near your boarding house and swap the points for {EW} balance. Collectors pick up when the jerrycan is full.</>
-              : <>Setor minyak goreng bekas ke warung dekat kos, tukar poinnya jadi saldo {EW}. Pengepul menjemput saat jerigen penuh.</>}</p>
+              ? <>Drop off used cooking oil from your home, boarding house or business at a nearby drop point and swap the points for {EW} balance. Collectors pick up when the jerrycan is full.</>
+              : <>Setor minyak goreng bekas dari rumah, kos, atau usahamu ke drop point terdekat, tukar poinnya jadi saldo {EW}. Pengepul menjemput saat jerigen penuh.</>}</p>
           </div>
         </section>
         <Finder settings={settings} live={live} loggedIn={loggedIn} />
@@ -75,16 +75,16 @@ export default async function Home() {
 
         <section className="band" id="masalah"><div className="wrap problem">
           <div>
-            <h2>{t("Masalahnya ada di wastafel kos", "The problem starts at the sink")}</h2>
-            <p className="big">{t("Satu kos punya terlalu sedikit jelantah untuk dijemput pengepul. Akhirnya minyak bekas dituang ke wastafel.", "One boarding house has too little used oil for a collector to pick up. So the oil goes down the sink.")}</p>
-            <p>{t("Minyak membeku di pipa, menyumbat saluran kos, lalu ikut mencemari air. Padahal pengepul membeli jelantah sebagai bahan baku biodiesel. Yang hilang hanya satu hal: titik kumpul di dekat kos.", "It sets in the pipes, clogs the drains and ends up polluting the water. Yet collectors buy used cooking oil as biodiesel feedstock. Only one thing is missing: a collection point close to home.")}</p>
+            <h2>{t("Masalahnya ada di wastafel", "The problem starts at the sink")}</h2>
+            <p className="big">{t("Satu rumah atau kos punya terlalu sedikit jelantah untuk dijemput pengepul. Akhirnya minyak bekas dituang ke wastafel atau selokan.", "One household has too little used oil for a collector to pick up. So the oil goes down the sink or the drain.")}</p>
+            <p>{t("Minyak membeku di pipa, menyumbat saluran, lalu ikut mencemari air. Padahal pengepul membeli jelantah sebagai bahan baku biodiesel. Yang hilang hanya satu hal: titik kumpul di dekat rumah.", "It sets in the pipes, clogs the drains and ends up polluting the water. Yet collectors buy used cooking oil as biodiesel feedstock. Only one thing is missing: a collection point close to home.")}</p>
           </div>
           <div className="pipe"><svg viewBox="0 0 420 260" role="img" aria-label={t("Perbandingan: wastafel tersumbat minyak dan botol jelantah yang dikumpulkan", "Comparison: a sink clogged with oil and a bottle of collected used oil")} dangerouslySetInnerHTML={{ __html: pipeSvg(lang) }} /></div>
         </div></section>
 
         <section className="band journey" id="cara"><div className="wrap">
           <h2>{t("Perjalanan sebotol jelantah", "The journey of one bottle of used oil")}</h2>
-          <p style={{ maxWidth: "40em" }}>{t("Dari dapur kos sampai jadi bahan bakar, setiap langkah tercatat di aplikasi.", "From the kitchen to fuel, every step is recorded in the app.")}</p>
+          <p style={{ maxWidth: "40em" }}>{t("Dari dapur rumah, kos, atau warung sampai jadi bahan bakar, setiap langkah tercatat di aplikasi.", "From the kitchen to fuel, every step is recorded in the app.")}</p>
           <div className="jr">
             {JOURNEY.map((j, i) => (
               <div className="card" key={j.title}>
@@ -122,12 +122,12 @@ export default async function Home() {
         <section className="band" id="peran"><div className="wrap">
           <h2>{t("Satu aplikasi, tiga peran", "One app, three roles")}</h2>
           <div className="roles3">
-            <div className="card"><Still k="dapur" className="r3" /><h3>{t("Anak kos", "Residents")}</h3><p className="muted">{t("Penyetor", "Depositors")}</p><ul>
-              <li>{t("Cari drop point terdekat dari kos di peta", "Find the nearest drop point on the map")}</li>
+            <div className="card"><Still k="dapur" className="r3" /><h3>{t("Pengguna", "Users")}</h3><p className="muted">{t("Siapa saja: rumah tangga, anak kos, usaha kuliner", "Anyone: households, boarding-house tenants, food businesses")}</p><ul>
+              <li>{t("Cari drop point terdekat di peta", "Find the nearest drop point on the map")}</li>
               <li>{t("Buat tiket setor, tunjukkan QR ke penjaga", "Create a deposit ticket and show the QR to the attendant")}</li>
               <li>{t("Poin masuk setelah minyak ditimbang", "Points arrive once the oil is weighed")}</li>
               <li>{t("Cairkan poin ke e-wallet, pulsa, atau voucher", "Cash out to an e-wallet, phone credit or a voucher")}</li></ul></div>
-            <div className="card"><Still k="warung" className="r3" /><h3>{t("Mitra drop point", "Drop point partners")}</h3><p className="muted">{t("Warung, laundry, pos satpam", "Shops, laundries, security posts")}</p><ul>
+            <div className="card"><Still k="warung" className="r3" /><h3>{t("Mitra drop point", "Drop point partners")}</h3><p className="muted">{t("Warung, bank sampah, masjid, pos RT", "Shops, waste banks, mosques, neighbourhood posts")}</p><ul>
               <li>{t("Daftarkan tempat, admin meninjau sebelum tampil di peta", "Register your place; an admin reviews it before it shows on the map")}</li>
               <li>{t("Timbang dan pindai tiket setoran", "Weigh the oil and scan deposit tickets")}</li>
               <li>{t("Tolak minyak yang tercampur air atau sabun", "Reject oil mixed with water or soap")}</li>
@@ -159,11 +159,12 @@ export default async function Home() {
 
         <section className="band" id="tanya" style={{ paddingTop: 0 }}><div className="wrap faq" style={{ maxWidth: 860 }}>
           <h2>{t("Tanya jawab", "FAQ")}</h2>
+          <details><summary>{t("Siapa saja yang bisa ikut?", "Who can join?")}</summary><p>{t("Semua orang. Rumah tangga, anak kos, pedagang gorengan, sampai rumah makan bisa daftar dengan akun yang sama, tanpa memilih jenis pengguna. Kalau ingin jadi mitra drop point atau pengepul, ajukan dari aplikasi dan admin akan meninjaunya.", "Everyone. Households, boarding-house tenants, street-food sellers and restaurants all sign up the same way, with no user type to pick. If you want to run a drop point or collect oil, apply in the app and an admin will review it.")}</p></details>
           <details><summary>{t("Minyak bekas menggoreng ikan atau ayam boleh disetor?", "Can I drop off oil used for frying fish or chicken?")}</summary><p>{t(`Boleh. Yang penting sudah dingin, disaring dari remah, dan tidak tercampur air atau sabun. Minyak yang masih ada remah tetap diterima dengan poin ${num(settings.grade_b_factor * 100)}%.`, `Yes. Just make sure it has cooled, is strained of crumbs, and isn't mixed with water or soap. Oil that still has crumbs is accepted at ${num(settings.grade_b_factor * 100)}% points.`)}</p></details>
           <details><summary>{t("Berapa minimal dan maksimal setor?", "What are the minimum and maximum amounts?")}</summary><p>{t(`Minimal 0,1 liter per tiket. Supaya adil, satu akun bisa menyetor sampai ${num(settings.max_liters_per_day)} liter per hari dan punya paling banyak ${settings.max_pending_deposits} tiket yang belum diverifikasi.`, `At least 0.1 litre per ticket. To keep it fair, one account can drop off up to ${num(settings.max_liters_per_day)} litres a day and have at most ${settings.max_pending_deposits} unverified tickets.`)}</p></details>
           <details><summary>{t("Kalau jerigen di drop point penuh?", "What if the jerrycan at a drop point is full?")}</summary><p>{t("Peta menandai drop point yang penuh supaya kamu memilih yang lain, dan drop point itu naik ke urutan atas daftar jemput pengepul.", "The map marks full drop points so you can pick another one, and that drop point moves to the top of the collectors' pickup list.")}</p></details>
           <details><summary>{t("Poin bisa ditukar jadi apa?", "What can I swap points for?")}</summary><p>{t(`Saldo e-wallet, pulsa, atau voucher warung, mulai dari ${num(settings.min_payout_points)} poin. Pencairan diperiksa dan dibayar manual oleh tim Tetesin, statusnya terlihat di dompet.`, `E-wallet balance, phone credit or a shop voucher, starting from ${num(settings.min_payout_points)} points. Cash-outs are checked and paid by hand by the Tetesin team, and you can follow the status in your wallet.`)}</p></details>
-          <details><summary>{t("Bagaimana warung saya jadi drop point?", "How does my shop become a drop point?")}</summary><p>{t("Masuk dengan akun Google atau nomor HP, buka menu Jadi mitra, isi alamat dan tandai lokasi di peta. Setelah admin menyetujui, warungmu tampil di peta dan kamu bisa memverifikasi setoran.", "Sign in with Google or your phone number, open Become a partner, fill in the address and mark the spot on the map. Once an admin approves it, your shop appears on the map and you can verify deposits.")}</p></details>
+          <details><summary>{t("Bagaimana tempat saya jadi drop point?", "How does my place become a drop point?")}</summary><p>{t("Warung, bank sampah, masjid, pos RT, atau tempat lain yang mudah dijangkau warga bisa jadi drop point. Masuk dengan akun Google atau nomor HP, buka menu Jadi mitra, isi alamat dan tandai lokasi di peta. Setelah admin menyetujui, tempatmu tampil di peta dan kamu bisa memverifikasi setoran.", "A shop, waste bank, mosque, neighbourhood post or any place that is easy for neighbours to reach can be a drop point. Sign in with Google or your phone number, open Become a partner, fill in the address and mark the spot on the map. Once an admin approves it, your place appears on the map and you can verify deposits.")}</p></details>
           <details><summary>{t("Kalau tiket setor tidak jadi dipakai?", "What if I don't use a deposit ticket?")}</summary><p>{t("Tiket yang tidak diverifikasi dalam 3 hari otomatis kedaluwarsa. Tidak ada poin yang berkurang.", "Tickets that aren't verified within 3 days expire automatically. You don't lose any points.")}</p></details>
         </div></section>
 
@@ -185,7 +186,7 @@ export default async function Home() {
         )}
 
         <section className="band" style={{ paddingTop: 0 }}><div className="wrap"><div className="cta">
-          <div><h2>{t("Mulai dari satu botol di dapur kosmu", "Start with one bottle in your kitchen")}</h2><p style={{ margin: 0 }}>{t("Daftar dengan akun Google atau nomor HP, tandai lokasi kos, dan lihat drop point terdekat.", "Sign up with Google or your phone number, mark where you live, and see the nearest drop points.")}</p></div>
+          <div><h2>{t("Mulai dari satu botol di dapurmu", "Start with one bottle in your kitchen")}</h2><p style={{ margin: 0 }}>{t("Daftar dengan akun Google atau nomor HP, tandai lokasimu, dan lihat drop point terdekat.", "Sign up with Google or your phone number, mark where you live, and see the nearest drop points.")}</p></div>
           <div className="ctaR"><Still k="jer" className="ctaImg" /><Link className="btn amb" href={start}>{loggedIn ? openApp : t("Daftar sekarang", "Sign up now")}</Link></div>
         </div></div></section>
       </main>
