@@ -144,16 +144,20 @@ const FIELDS: [keyof Settings, string, string, string][] = [
   ["max_liters_per_day", "Batas liter per akun per hari", "Liter limit per account per day", "0.5"],
   ["max_pending_deposits", "Batas tiket menunggu per akun", "Pending ticket limit per account", "1"],
   ["min_payout_points", "Minimal pencairan (poin)", "Minimum cash-out (points)", "1"],
+  ["pickup_tolerance_pct", "Toleransi selisih timbang jemput (%)", "Pickup weight tolerance (%)", "0.5"],
+  ["payout_hold_days", "Masa tunggu sebelum poin bisa dicairkan (hari)", "Waiting period before points can be cashed out (days)", "1"],
 ];
 
 export function SettingsForm({ initial }: { initial: Settings }) {
   const { busy, err, ok, setErr, run } = useRpc();
   const { t } = useLang();
-  const [v, setV] = useState<Record<string, string>>(Object.fromEntries(FIELDS.map(([k]) => [k, String(initial[k])])));
+  // Isian baru baru muncul setelah pembaruan database anti-kecurangan dijalankan.
+  const fields = FIELDS.filter(([k]) => initial[k] != null);
+  const [v, setV] = useState<Record<string, string>>(Object.fromEntries(fields.map(([k]) => [k, String(initial[k])])));
   return (
     <form className="card" style={{ maxWidth: 640 }} noValidate onSubmit={async (e) => {
       e.preventDefault();
-      const out = Object.fromEntries(FIELDS.map(([k]) => [k, Number(v[k])]));
+      const out = Object.fromEntries(fields.map(([k]) => [k, Number(v[k])]));
       if (Object.values(out).some((x) => !Number.isFinite(x) || x < 0)) return setErr(t("Semua isian harus angka positif.", "Every field must be a positive number."));
       if (out.depositor_share + out.mitra_share > 100) return setErr(t("Bagian penyetor + mitra tidak boleh lebih dari 100%.", "Depositor + partner share can't be more than 100%."));
       // Lewat fungsi supaya tercatat di riwayat admin. Sebelum migrasi admin dijalankan, simpan langsung.
@@ -162,12 +166,99 @@ export function SettingsForm({ initial }: { initial: Settings }) {
         return r.error && missingFn(r.error) ? createClient().from("settings").update(out).eq("id", true) : r;
       }, t("Pengaturan tersimpan. Berlaku untuk setoran yang diverifikasi setelah ini.", "Settings saved. They apply to deposits verified from now on."));
     }}>
-      {FIELDS.map(([k, label, en, step]) => (
+      {fields.map(([k, label, en, step]) => (
         <div key={k}><label htmlFor={`s-${k}`}>{t(label, en)}</label>
           <input id={`s-${k}`} type="number" step={step} min={0} value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} /></div>
       ))}
       <Msg err={err} ok={ok} />
       <div className="row"><button className="btn" type="submit" disabled={busy}>{busy ? t("Menyimpan...", "Saving...") : t("Simpan pengaturan", "Save settings")}</button></div>
     </form>
+  );
+}
+
+// Tanda bahaya yang sudah diperiksa admin tidak muncul lagi (selama datanya tidak berubah).
+export function FlagReview({ k }: { k: string }) {
+  const { busy, err, ok, run } = useRpc();
+  const { t } = useLang();
+  const [note, setNote] = useState("");
+  return (
+    <div className="decide">
+      <label htmlFor={`f-${k}`} className="sr">{t("Catatan pemeriksaan", "Review note")}</label>
+      <input id={`f-${k}`} type="text" maxLength={200} disabled={busy || Boolean(ok)} value={note} onChange={(e) => setNote(e.target.value)}
+        placeholder={t("Hasil pemeriksaan (opsional)", "What you found (optional)")} />
+      <div className="decide-b">
+        <button className="btn sm sec" type="button" disabled={busy || Boolean(ok)}
+          onClick={() => run(() => createClient().rpc("admin_review_flag", { p_key: k, p_note: note.trim() || null }), t("Ditandai sudah dicek.", "Marked as checked."))}>
+          {t("Sudah dicek", "Mark checked")}
+        </button>
+      </div>
+      <Msg err={err} ok={ok} />
+    </div>
+  );
+}
+
+// Jemputan yang beratnya tidak cocok: admin memutuskan poin penyetor dicairkan atau dihanguskan.
+export function ResolvePickup({ id }: { id: string }) {
+  const { busy, err, ok, setErr, run } = useRpc();
+  const { t } = useLang();
+  const [note, setNote] = useState("");
+  const go = (release: boolean) => {
+    if (note.trim().length < 3) return setErr(t("Tulis alasannya dulu. Alasan ini tercatat di riwayat.", "Write the reason first. It is kept in the history."));
+    if (!window.confirm(release ? t("Cairkan poin semua setoran di jemputan ini?", "Release points for every deposit in this pickup?") : t("Hanguskan poin semua setoran di jemputan ini? Ini tidak bisa dibatalkan.", "Forfeit points for every deposit in this pickup? This can't be undone."))) return;
+    run(() => createClient().rpc("admin_resolve_pickup", { p_id: id, p_release: release, p_note: note.trim() }), t("Tersimpan.", "Saved."));
+  };
+  return (
+    <div className="decide">
+      <label htmlFor={`rp-${id}`} className="sr">{t("Alasan keputusan", "Reason for the decision")}</label>
+      <input id={`rp-${id}`} type="text" maxLength={200} disabled={busy || Boolean(ok)} value={note} onChange={(e) => setNote(e.target.value)}
+        placeholder={t("Alasan, wajib", "Reason, required")} />
+      <div className="decide-b">
+        <button className="btn sm ok" type="button" disabled={busy || Boolean(ok)} onClick={() => go(true)}>{t("Cairkan poin", "Release points")}</button>
+        <button className="btn sm warn" type="button" disabled={busy || Boolean(ok)} onClick={() => go(false)}>{t("Hanguskan", "Forfeit")}</button>
+      </div>
+      <Msg err={err} ok={ok} />
+    </div>
+  );
+}
+
+// Lepas nomor HP atau nomor pencairan dari akun, misalnya kalau nomor ternyata dipakai dua akun.
+export function ResetNumbers({ id }: { id: string }) {
+  const { busy, err, ok, setErr, run } = useRpc();
+  const { t } = useLang();
+  const [phone, setPhone] = useState(false);
+  const [payout, setPayout] = useState(false);
+  const [note, setNote] = useState("");
+  return (
+    <form style={{ display: "grid", gap: 6, minWidth: 200 }} noValidate onSubmit={(e) => {
+      e.preventDefault();
+      if (!phone && !payout) return setErr(t("Pilih nomor yang mau direset.", "Choose which number to reset."));
+      if (note.trim().length < 3) return setErr(t("Tulis alasannya dulu.", "Write the reason first."));
+      run(() => createClient().rpc("admin_reset_numbers", { p_user: id, p_phone: phone, p_payout: payout, p_note: note.trim() }), t("Nomor direset.", "Number reset."));
+    }}>
+      <label className="tick"><input type="checkbox" checked={phone} onChange={(e) => setPhone(e.target.checked)} /> {t("Nomor HP", "Phone number")}</label>
+      <label className="tick"><input type="checkbox" checked={payout} onChange={(e) => setPayout(e.target.checked)} /> {t("Nomor pencairan", "Cash-out number")}</label>
+      <label htmlFor={`rn-${id}`} className="sr">{t("Alasan reset", "Reason")}</label>
+      <input id={`rn-${id}`} type="text" maxLength={200} placeholder={t("Alasan reset", "Reason")} value={note} onChange={(e) => setNote(e.target.value)} />
+      <button className="btn sm sec" type="submit" disabled={busy}>{t("Reset nomor", "Reset number")}</button>
+      <Msg err={err} ok={ok} />
+    </form>
+  );
+}
+
+// Unduh laporan sebagai CSV (dibuka di Excel atau Google Sheets).
+export function CsvButton({ name, head, rows }: { name: string; head: string[]; rows: (string | number)[][] }) {
+  const { t } = useLang();
+  const cell = (v: string | number) => {
+    const s = String(v);
+    return /[",;\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  return (
+    <button className="btn sm sec" type="button" onClick={() => {
+      const csv = "\ufeff" + [head, ...rows].map((r) => r.map(cell).join(",")).join("\r\n");
+      const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+      const a = document.createElement("a");
+      a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }}>{t("Unduh CSV", "Download CSV")}</button>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -12,7 +13,9 @@ const HINT: Record<PayoutMethod, [string, string]> = {
   voucher: ["Nama warung mitra yang kamu pilih", "Name of the partner shop you choose"],
 };
 
-export default function PayoutForm({ points, min, rupiahPerPoint, pending }: { points: number; min: number; rupiahPerPoint: number; pending: boolean }) {
+export default function PayoutForm({ points, min, rupiahPerPoint, pending, needPhone = false, bound = null, holdDays = 0 }: {
+  points: number; min: number; rupiahPerPoint: number; pending: boolean; needPhone?: boolean; bound?: string | null; holdDays?: number;
+}) {
   const router = useRouter();
   const { lang, t } = useLang();
   const METHOD_LABEL = labels(lang).method;
@@ -23,7 +26,7 @@ export default function PayoutForm({ points, min, rupiahPerPoint, pending }: { p
   const [ok, setOk] = useState("");
   const [busy, setBusy] = useState(false);
   const n = Math.floor(Number(amount));
-  const blocked = pending || points < min;
+  const blocked = pending || points < min || needPhone;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setOk("");
@@ -41,7 +44,8 @@ export default function PayoutForm({ points, min, rupiahPerPoint, pending }: { p
     <form className="card" onSubmit={submit} noValidate>
       <h2 style={{ fontSize: 22 }}>{t("Cairkan poin", "Cash out points")}</h2>
       {pending && <p className="notice">{t("Masih ada pencairan yang diproses. Pengajuan baru bisa dibuat setelah itu selesai.", "A cash-out is still being processed. You can make a new request once it's done.")}</p>}
-      {!pending && points < min && <p className="notice">{t(`Saldo minimal untuk pencairan ${num(min)} poin. Saldo kamu ${num(points)} poin.`, `The minimum to cash out is ${num(min)} points. Your balance is ${num(points)} points.`)}</p>}
+      {needPhone && <p className="notice">{t("Simpan nomor HP dulu sebelum mencairkan poin. ", "Save your phone number before cashing out. ")}<Link href="/profil?next=/dompet">{t("Isi nomor HP", "Add phone number")}</Link></p>}
+      {!pending && !needPhone && points < min && <p className="notice">{t(`Minimal pencairan ${num(min)} poin. Yang bisa dicairkan sekarang ${num(points)} poin.`, `The minimum to cash out is ${num(min)} points. You can cash out ${num(points)} points now.`)}</p>}
       <fieldset disabled={blocked || busy} style={{ border: 0, padding: 0, margin: 0 }}>
         <label htmlFor="amt">{t("Jumlah poin", "Points")}</label>
         <input id="amt" type="number" inputMode="numeric" min={min} max={points} step={1} value={amount} onChange={(e) => setAmount(e.target.value)} />
@@ -52,6 +56,10 @@ export default function PayoutForm({ points, min, rupiahPerPoint, pending }: { p
         </select>
         <label htmlFor="tgt">{t("Detail tujuan", "Destination details")}</label>
         <input id="tgt" type="text" maxLength={80} value={target} onChange={(e) => setTarget(e.target.value)} placeholder={t(...HINT[method])} />
+        {method !== "voucher" && <p className="field-hint">{bound
+          ? t(`Akun ini hanya bisa mencairkan ke nomor berakhiran ${bound}.`, `This account can only cash out to the number ending in ${bound}.`)
+          : t("Nomor pertama yang kamu pakai akan terkunci untuk akun ini. Satu nomor hanya untuk satu akun.", "The first number you use is locked to this account. Each number belongs to one account.")}</p>}
+        {holdDays > 0 && <p className="field-hint">{t(`Poin bisa dicairkan ${holdDays} hari setelah masuk, dan tetap diperiksa admin.`, `Points can be cashed out ${holdDays} days after they arrive, and an admin still checks each request.`)}</p>}
         {err && <div className="err" role="alert">{err}</div>}
         {ok && <div className="okmsg" role="status" style={{ marginTop: 12 }}>{ok}</div>}
         <div className="row"><button className="btn" type="submit" style={{ flex: 1 }}>{busy ? t("Mengirim...", "Sending...") : t("Ajukan pencairan", "Request cash-out")}</button></div>

@@ -2,7 +2,9 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { errorMessage, labels, liters, num } from "@/lib/format";
+import { errorMessage, labels, liters, missingFn, num } from "@/lib/format";
+import { uploadProof } from "@/lib/proof";
+import PhotoInput from "@/components/app/PhotoInput";
 import type { Deposit, Grade } from "@/lib/types";
 import { useLang } from "@/components/prefs/LangProvider";
 import type { Lang } from "@/lib/i18n";
@@ -33,6 +35,7 @@ export default function VerifyPanel({ initialCode }: { initialCode: string }) {
   const [l, setL] = useState("");
   const [grade, setGrade] = useState<Grade>("A");
   const [reason, setReason] = useState("");
+  const [photo, setPhoto] = useState<File | null>(null);
   const [err, setErr] = useState("");
   const [ok, setOk] = useState("");
   const [busy, setBusy] = useState(false);
@@ -49,7 +52,7 @@ export default function VerifyPanel({ initialCode }: { initialCode: string }) {
     setBusy(false);
     if ("error" in r) { setErr(r.error); return; }
     const d = r.dep;
-    setCode(d.code); setDep(d); setL(String(d.liters_claimed)); setGrade(d.grade_claimed); setReason("");
+    setCode(d.code); setDep(d); setL(String(d.liters_claimed)); setGrade(d.grade_claimed); setReason(""); setPhoto(null);
   }
 
   async function find(c: string) {
@@ -93,17 +96,30 @@ export default function VerifyPanel({ initialCode }: { initialCode: string }) {
     const lv = Number(l.replace(",", "."));
     if (accept && !(lv > 0 && lv <= 50)) return setErr(t("Isi hasil timbang antara 0,1 dan 50 liter.", "Enter a weighed amount between 0.1 and 50 litres."));
     if (!accept && reason.trim().length < 3) return setErr(t("Tulis alasan penolakan, misalnya: tercampur air.", "Write why you're rejecting it, e.g. mixed with water."));
+    if (accept && !photo) return setErr(t("Foto timbangan wajib. Foto angka di timbangan, lalu terima.", "A photo of the scale is required. Take a photo of the reading, then accept."));
     setBusy(true); setErr("");
-    const { data, error } = await createClient().rpc("verify_deposit", accept
-      ? { p_code: dep.code, p_accept: true, p_liters: lv, p_grade: grade }
+    const sb = createClient();
+    let path: string | null = null;
+    if (accept && photo) {
+      const up = await uploadProof(photo, "verif");
+      if ("error" in up && !up.noBucket) { setBusy(false); return setErr(t(`Foto gagal diunggah: ${up.error}`, `Couldn't upload the photo: ${up.error}`)); }
+      if ("path" in up) path = up.path;
+    }
+    let res = await sb.rpc("verify_deposit", accept
+      ? { p_code: dep.code, p_accept: true, p_liters: lv, p_grade: grade, p_photo: path }
       : { p_code: dep.code, p_accept: false, p_reason: reason.trim() });
+    // Sebelum pembaruan database anti-kecurangan dijalankan, fungsi lama tanpa foto tetap dipakai.
+    if (res.error && accept && missingFn(res.error)) res = await sb.rpc("verify_deposit", { p_code: dep.code, p_accept: true, p_liters: lv, p_grade: grade });
     setBusy(false);
-    if (error) return setErr(errorMessage(error, lang));
-    const d = data as Deposit;
+    if (res.error) return setErr(errorMessage(res.error, lang));
+    const d = res.data as Deposit;
+    const held = d.points_state === "tertahan";
     setOk(accept
-      ? t(`${d.code} diterima: ${liters(Number(d.liters_verified))}, +${num(d.points ?? 0)} poin untuk penyetor.`, `${d.code} accepted: ${liters(Number(d.liters_verified))}, +${num(d.points ?? 0)} points for the depositor.`)
+      ? held
+        ? t(`${d.code} diterima: ${liters(Number(d.liters_verified))}. ${num(d.points ?? 0)} poin untuk penyetor ditahan sampai pengepul menjemput jerigen.`, `${d.code} accepted: ${liters(Number(d.liters_verified))}. ${num(d.points ?? 0)} points for the depositor are held until a collector picks up the jerrycan.`)
+        : t(`${d.code} diterima: ${liters(Number(d.liters_verified))}, +${num(d.points ?? 0)} poin untuk penyetor.`, `${d.code} accepted: ${liters(Number(d.liters_verified))}, +${num(d.points ?? 0)} points for the depositor.`)
       : t(`${d.code} ditolak.`, `${d.code} rejected.`));
-    setDep(null); setCode(""); router.replace("/mitra", { scroll: false }); router.refresh();
+    setDep(null); setPhoto(null); setCode(""); router.replace("/mitra", { scroll: false }); router.refresh();
   }
 
   return (
@@ -133,7 +149,8 @@ export default function VerifyPanel({ initialCode }: { initialCode: string }) {
             <button type="button" aria-pressed={grade === "A"} onClick={() => setGrade("A")}>{t("Bersih (A)", "Clean (A)")}</button>
             <button type="button" aria-pressed={grade === "B"} onClick={() => setGrade("B")}>{t("Ada remah (B)", "Crumbs (B)")}</button>
           </div>
-          <div className="row"><button className="btn" type="button" style={{ flex: 1 }} disabled={busy} onClick={() => decide(true)}>{t("Terima setoran", "Accept deposit")}</button></div>
+          <PhotoInput file={photo} onChange={setPhoto} disabled={busy} label={t("Foto timbangan (wajib)", "Photo of the scale (required)")} />
+          <div className="row"><button className="btn" type="button" style={{ flex: 1 }} disabled={busy} onClick={() => decide(true)}>{busy ? t("Menyimpan...", "Saving...") : t("Terima setoran", "Accept deposit")}</button></div>
           <label htmlFor="vr">{t("Alasan kalau ditolak", "Reason if rejected")}</label>
           <input id="vr" type="text" maxLength={200} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t("contoh: tercampur air sabun", "e.g. mixed with soapy water")} />
           <div className="row"><button className="btn warn" type="button" disabled={busy} onClick={() => decide(false)}>{t("Tolak setoran", "Reject deposit")}</button></div>

@@ -3,7 +3,7 @@ import { getT } from "@/lib/i18n.server";
 import PageHead from "@/components/app/PageHead";
 import PayoutForm from "./PayoutForm";
 import { requireProfile } from "@/lib/auth";
-import { myBalance } from "@/lib/data";
+import { myWallet } from "@/lib/data";
 import { loadSettings } from "@/lib/settings.server";
 import { dateTime, labels, num, rupiah } from "@/lib/format";
 import type { LedgerRow, Payout } from "@/lib/types";
@@ -14,11 +14,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function DompetPage() {
-  const { supabase, user } = await requireProfile("/dompet");
+  const { supabase, user, profile } = await requireProfile("/dompet");
   const { lang, t } = await getT();
   const L = labels(lang);
-  const [points, { settings }, led, pays] = await Promise.all([
-    myBalance(supabase),
+  const [w, { settings }, led, pays] = await Promise.all([
+    myWallet(supabase),
     loadSettings(),
     supabase.from("points_ledger").select("id,delta,reason,note,created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(50),
     supabase.from("payouts").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).limit(20),
@@ -26,16 +26,24 @@ export default async function DompetPage() {
   const ledger = (led.data ?? []) as LedgerRow[];
   const payouts = (pays.data ?? []) as Payout[];
   const pending = payouts.some((p) => p.status === "diajukan");
+  const points = w.balance;
 
   return (
     <>
       <PageHead title={t("Dompet poin", "Points wallet")} sub={t(`1 poin = ${rupiah(settings.rupiah_per_point)}. Pencairan diperiksa manual oleh tim Tetesin.`, `1 point = ${rupiah(settings.rupiah_per_point)}. Cash-outs are checked by hand by the Tetesin team.`)} points={points} />
+      {w.live && (w.pending > 0 || w.on_hold > 0) && (
+        <div className="wsplit">
+          <div><span>{t("Bisa dicairkan", "Ready to cash out")}</span><b>{num(w.available)}</b><small>{t("poin", "points")}</small></div>
+          <div><span>{t("Masa tunggu", "Waiting period")}</span><b>{num(w.on_hold)}</b><small>{t(`cair ${w.hold_days} hari setelah poin masuk`, `ready ${w.hold_days} days after release`)}</small></div>
+          <div><span>{t("Menunggu jemput", "Awaiting pickup")}</span><b>{num(w.pending)}</b><small>{t("masuk setelah pengepul menimbang ulang", "arrive once the collector re-weighs")}</small></div>
+        </div>
+      )}
       <div className="split">
         <div className="stack">
           <div className="card">
             <h2 style={{ fontSize: 22 }}>{t("Riwayat poin", "Points history")}</h2>
             {led.error ? <div className="err" role="alert">{t("Riwayat gagal dimuat. Muat ulang halaman.", "Couldn't load the history. Reload the page.")}</div>
-              : ledger.length === 0 ? <div className="empty"><b>{t("Belum ada poin", "No points yet")}</b>{t("Poin masuk setelah setoran pertamamu diverifikasi.", "Points arrive once your first deposit is verified.")}</div>
+              : ledger.length === 0 ? <div className="empty"><b>{t("Belum ada poin", "No points yet")}</b>{w.live ? t("Poin masuk setelah setoranmu diverifikasi mitra dan dijemput pengepul.", "Points arrive once your deposit is verified by the partner and picked up by a collector.") : t("Poin masuk setelah setoran pertamamu diverifikasi.", "Points arrive once your first deposit is verified.")}</div>
               : <div className="list">{ledger.map((r) => (
                 <div className="it" key={r.id}>
                   <span className={`av${r.delta > 0 ? " t" : ""}`}>{r.delta > 0 ? "+" : "−"}</span>
@@ -56,7 +64,8 @@ export default async function DompetPage() {
               ))}</div>}
           </div>
         </div>
-        <PayoutForm points={points} min={settings.min_payout_points} rupiahPerPoint={settings.rupiah_per_point} pending={pending} />
+        <PayoutForm points={w.available} min={settings.min_payout_points} rupiahPerPoint={settings.rupiah_per_point} pending={pending}
+          needPhone={w.live && !profile.phone} bound={profile.payout_number ? profile.payout_number.slice(-4) : null} holdDays={w.live ? w.hold_days : 0} />
       </div>
     </>
   );

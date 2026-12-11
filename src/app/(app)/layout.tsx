@@ -7,6 +7,7 @@ import Prefs from "@/components/prefs/Prefs";
 import { hasSupabaseEnv } from "@/lib/supabase/env";
 import { getT } from "@/lib/i18n.server";
 import NameGate from "@/components/app/NameGate";
+import RoleSync from "@/components/app/RoleSync";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   if (!hasSupabaseEnv()) redirect("/masuk");
@@ -18,7 +19,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   if (profile.role === "admin") {
     const { data } = await adminOverview();
     const o = data as Record<string, number> | null;
-    if (o) pending = Number(o.drop_points_pending) + Number(o.payouts_pending) + Number(o.roles_pending) + Number(o.deposits_overdue);
+    if (o) pending = Number(o.drop_points_pending) + Number(o.payouts_pending) + Number(o.roles_pending) + Number(o.deposits_overdue) + Number(o.flags ?? 0);
   }
   const initial = (profile.name || "?").trim().charAt(0).toUpperCase();
   return (
@@ -31,7 +32,8 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       <div className="shell">
         <aside className="side" aria-label={t("Navigasi aplikasi", "App navigation")}>
           <Link className="brand" href="/app">Tetesin<b>.</b></Link>
-          <Link className="me" href="/profil"><span className="ava">{initial}</span><span><b>{profile.name || t("Tanpa nama", "No name")}</b><br /><span className="muted">{labels(lang).role[profile.role]}</span></span></Link>
+          <Link className="me" href="/profil" title={profile.name || undefined}><span className="ava">{initial}</span><span className="me-t"><b>{profile.name || t("Tanpa nama", "No name")}</b><span className="muted">{labels(lang).role[profile.role]}</span></span></Link>
+          <RoleSync />
           <SideNav role={profile.role} badge={pending} />
           <div className="foot">
             <Prefs className="sidePrefs" />

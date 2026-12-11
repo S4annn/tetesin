@@ -17,7 +17,7 @@ export default async function SetorPage({ searchParams }: PageProps<"/setor">) {
   const { t } = await getT();
   const dp = typeof sp.dp === "string" ? sp.dp : undefined;
   // Drop point milik sendiri tidak bisa dipakai menyetor (database juga menolaknya).
-  const [{ settings }, near, own] = await Promise.all([
+  const [{ settings, live }, near, own] = await Promise.all([
     loadSettings(),
     supabase.rpc("nearest_drop_points", { p_lat: profile.kos_lat ?? -6.1754, p_lng: profile.kos_lng ?? 106.8272, p_limit: 30 }),
     supabase.from("drop_points").select("id").eq("owner_id", user.id),
@@ -30,7 +30,7 @@ export default async function SetorPage({ searchParams }: PageProps<"/setor">) {
     <>
       <PageHead title={t("Setor jelantah", "Deposit used oil")} sub={t("Buat tiket, bawa botol ke drop point, tunjukkan kode ke penjaga.", "Create a ticket, bring the bottle to the drop point, show the code to the attendant.")} />
       {near.error ? <div className="err" role="alert">{t("Daftar drop point gagal dimuat. Muat ulang halaman.", "Couldn't load drop points. Reload the page.")}</div>
-        : <SetorForm list={list} settings={settings} initialDp={dp} hasKos={profile.kos_lat != null} onlyOwn={onlyOwn} />}
+        : <SetorForm list={list} settings={settings} initialDp={dp} hasKos={profile.kos_lat != null} onlyOwn={onlyOwn} needPhone={live && settings.pickup_tolerance_pct != null && !profile.phone} />}
     </>
   );
 }

@@ -43,7 +43,7 @@ export default async function TiketPage({ params }: PageProps<"/tiket/[code]">) 
             <dt>{t("Jam buka", "Opening hours")}</dt><dd>{d.drop_points?.open_24h ? t("24 jam", "24 hours") : d.drop_points?.hours || "-"}</dd>
             <dt>{t("Perkiraan", "Estimate")}</dt><dd>{liters(Number(d.liters_claimed))}, {d.grade_claimed === "A" ? t("sudah disaring", "strained") : t("masih ada remah", "has crumbs")}</dd>
             {d.liters_verified != null && <><dt>{t("Hasil timbang", "Weighed")}</dt><dd>{liters(Number(d.liters_verified))}, {t("kelas", "grade")} {d.grade_verified}</dd></>}
-            {d.points != null && <><dt>{t("Poin", "Points")}</dt><dd>+{num(d.points)}</dd></>}
+            {d.points != null && <><dt>{t("Poin", "Points")}</dt><dd>+{num(d.points)}{d.points_state === "tertahan" ? t(" · menunggu jemput pengepul", " · waiting for the collector's pickup") : d.points_state === "hangus" ? t(" · hangus karena timbangan jemput tidak cocok", " · forfeited because the pickup weight didn't match") : d.points_state === "cair" ? t(" · sudah masuk dompet", " · in your wallet") : ""}</dd></>}
             {d.reject_reason && <><dt>{t("Alasan ditolak", "Reason rejected")}</dt><dd>{d.reject_reason}</dd></>}
             <dt>{t("Dibuat", "Created")}</dt><dd>{dateTime(d.created_at, lang)}</dd>
           </dl>

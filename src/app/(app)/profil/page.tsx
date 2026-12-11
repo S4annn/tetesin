@@ -2,6 +2,8 @@ import PageHead from "@/components/app/PageHead";
 import ProfileForm from "./ProfileForm";
 import AccountActions from "./AccountActions";
 import RoleRequestForm from "./RoleRequestForm";
+import PhoneForm from "./PhoneForm";
+import { loadSettings } from "@/lib/settings.server";
 import type { RoleRequest } from "@/lib/types";
 import { nameFromMeta, requireProfile } from "@/lib/auth";
 import { date, dateTime, displayPhone, labels } from "@/lib/format";
@@ -23,15 +25,22 @@ export default async function ProfilPage({ searchParams }: PageProps<"/profil">)
   const rq = canApply ? await supabase.from("role_requests").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).limit(1) : null;
   const req = ((rq?.error ? null : rq?.data?.[0]) ?? null) as RoleRequest | null;
   const n = typeof sp.next === "string" && sp.next.startsWith("/") && !sp.next.startsWith("//") ? sp.next : "/app";
+  // Isian nomor HP muncul setelah pembaruan database anti-kecurangan dijalankan.
+  const st = await loadSettings();
+  const phoneLive = st.live && st.settings.pickup_tolerance_pct != null;
   return (
     <>
       <PageHead title={isNew ? t("Lengkapi akun", "Finish your account") : t("Profil", "Profile")} sub={isNew ? t("Satu langkah lagi: isi nama panggilanmu.", "One more step: tell us what to call you.") : t("Data akun dan pengaturan.", "Account details and settings.")} />
       <div className="split">
-        <ProfileForm userId={user.id} name={profile.name || suggested} isNew={isNew} next={n} />
+        <div className="stack" style={{ alignContent: "start" }}>
+          <ProfileForm userId={user.id} name={profile.name || suggested} isNew={isNew} next={n} />
+          {!isNew && phoneLive && <PhoneForm phone={profile.phone} next={!profile.phone && typeof sp.next === "string" ? n : null} />}
+        </div>
         <div className="card">
           <dl className="kv">
             {user.email && <><dt>Email</dt><dd>{user.email}</dd></>}
             {(profile.phone || !user.email) && <><dt>{t("Nomor HP", "Phone number")}</dt><dd>{displayPhone(profile.phone) || "-"}</dd></>}
+            {profile.payout_number && <><dt>{t("Nomor pencairan", "Cash-out number")}</dt><dd>{t("berakhiran", "ending in")} {profile.payout_number.slice(-4)}</dd></>}
             <dt>{t("Peran", "Role")}</dt><dd>{labels(lang).role[profile.role]}</dd>
             <dt>{t("Lokasi", "Location")}</dt><dd>{profile.kos_lat != null ? t("Sudah ditandai", "Marked") : t("Belum ditandai", "Not marked yet")}</dd>
             <dt>{t("Bergabung", "Joined")}</dt><dd>{date(profile.created_at, lang)}</dd>

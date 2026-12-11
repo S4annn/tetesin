@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getT } from "@/lib/i18n.server";
 import Link from "next/link";
 import { requireProfile } from "@/lib/auth";
-import { myBalance } from "@/lib/data";
+import { myWallet } from "@/lib/data";
 import { loadSettings } from "@/lib/settings.server";
 import { date, dateTime, DP_TAG, labels, liters, num, rupiah, STATUS_TAG } from "@/lib/format";
 import type { AdminOverview, Deposit, DropPoint } from "@/lib/types";
@@ -28,14 +28,48 @@ const P = {
 };
 const Ic = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
 
+type T = (id: string, en: string) => string;
+const FLOW_TITLE = (role: string, t: T) =>
+  role === "admin" ? t("Tugas admin", "Admin duties") : role === "mitra" ? t("Alur kerja mitra", "Partner workflow")
+    : role === "pengepul" ? t("Alur kerja pengepul", "Collector workflow") : t("Cara dapat poin", "How to earn points");
+
+// Alur kerja tiap peran, supaya setiap orang tahu langkah berikutnya.
+function flowSteps(role: string, t: T, min: number, live: boolean): [string, string?][] {
+  if (role === "admin") return [
+    [t("Setujui drop point baru dan calon pengepul.", "Approve new drop points and collectors."), "/admin?tab=mitra"],
+    [t("Periksa pencairan poin, lalu tandai sudah dibayar.", "Check cash-out requests, then mark them paid."), "/admin?tab=cair"],
+    [t("Cek tanda kecurangan dan jemputan yang selisih.", "Review fraud flags and mismatched pickups."), "/admin?tab=curang"],
+    [t("Pantau laporan keuangan dan atur harga.", "Watch the finance report and set prices."), "/admin?tab=keuangan"],
+  ];
+  if (role === "pengepul") return [
+    [t("Buka daftar jemput, mulai dari jerigen paling penuh.", "Open the pickup list, starting with the fullest jerrycan."), "/pengepul"],
+    [t("Angkut seluruh jerigen dan timbang ulang.", "Take the whole jerrycan and re-weigh it.")],
+    [t("Foto timbangan dan catat hasilnya. Kalau cocok, poin penyetor cair.", "Photo the scale and record the result. If it matches, depositors get their points.")],
+  ];
+  if (role === "mitra") return [
+    [t("Minta kode tiket dari penyetor.", "Ask the depositor for their ticket code."), "/mitra"],
+    [t("Timbang minyaknya, foto angka di timbangan, lalu terima tiket.", "Weigh the oil, photo the scale reading, then accept the ticket.")],
+    [t("Tuang ke jerigen dan simpan sampai pengepul datang.", "Pour it into the jerrycan and keep it until the collector comes.")],
+    [t("Bagian mitra cair setelah pengepul menjemput.", "Your partner share arrives after the collector's pickup."), "/dompet"],
+  ];
+  return [
+    [t("Tampung minyak bekas gorengan di botol.", "Collect used frying oil in a bottle.")],
+    [t("Buat tiket setor dan bawa ke drop point terdekat.", "Make a deposit ticket and take it to the nearest drop point."), "/setor"],
+    live
+      ? [t("Mitra menimbang. Poin masuk setelah pengepul menjemput jerigen.", "The partner weighs it. Points arrive once the collector picks up the jerrycan.")]
+      : [t("Mitra menimbang, poin masuk.", "The partner weighs it and points arrive.")],
+    [t(`Cairkan poin mulai ${num(min)} poin.`, `Cash out from ${num(min)} points.`), "/dompet"],
+  ];
+}
+
 export default async function Dashboard() {
   const { supabase, profile, user } = await requireProfile("/app");
   const { lang, t } = await getT();
   const L = labels(lang);
   const isAdmin = profile.role === "admin";
   const ownsPoints = profile.role === "mitra" || isAdmin;
-  const [points, { settings }, deps, done, mine, ov] = await Promise.all([
-    myBalance(supabase),
+  const [w, { settings }, deps, done, mine, ov] = await Promise.all([
+    myWallet(supabase),
     loadSettings(),
     supabase.from("deposits").select("*, drop_points(name)").eq("user_id", user.id).order("created_at", { ascending: false }).limit(5),
     supabase.from("deposits").select("liters_verified", { count: "exact" }).eq("user_id", user.id).eq("status", "diterima").limit(1000),
@@ -49,10 +83,12 @@ export default async function Dashboard() {
   const active = rows.find((r) => r.status === "menunggu" && r.expires_at > now);
   const owned = (mine.data ?? []) as Mine[];
   const o = (ov.error ? null : ov.data) as AdminOverview | null;
-  const adminWaiting = o ? Number(o.drop_points_pending) + Number(o.payouts_pending) + Number(o.roles_pending) + Number(o.deposits_overdue) : 0;
+  const adminWaiting = o ? Number(o.drop_points_pending) + Number(o.payouts_pending) + Number(o.roles_pending) + Number(o.deposits_overdue) + Number(o.flags ?? 0) : 0;
+  const points = w.balance;
+  const ready = w.available;
 
   const min = settings.min_payout_points;
-  const pct = Math.min(100, min > 0 ? (points / min) * 100 : 100);
+  const pct = Math.min(100, min > 0 ? (ready / min) * 100 : 100);
   const canDeposit = profile.role !== "pengepul";
   const first = (profile.name || "").split(" ")[0];
   const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: "Asia/Jakarta" }).format(new Date()));
@@ -89,10 +125,11 @@ export default async function Dashboard() {
             <p className="lbl">{t("Saldo poin", "Points balance")}</p>
             <div className="amt">{num(points)}<small>{t("poin", "pts")}</small></div>
             <p className="worth">{t("setara", "worth")} <b>{rupiah(points * settings.rupiah_per_point)}</b></p>
-            <div className="dprog" role="progressbar" aria-valuemin={0} aria-valuemax={min} aria-valuenow={Math.min(points, min)} aria-label={t("Menuju batas minimal pencairan", "Towards the minimum cash-out")}>
+            <div className="dprog" role="progressbar" aria-valuemin={0} aria-valuemax={min} aria-valuenow={Math.min(ready, min)} aria-label={t("Menuju batas minimal pencairan", "Towards the minimum cash-out")}>
               <i style={{ width: `${pct}%` }} />
             </div>
-            <p className="hint">{points >= min ? t("Poinmu sudah cukup untuk dicairkan.", "You have enough points to cash out.") : t(`${num(min - points)} poin lagi untuk bisa dicairkan (minimal ${num(min)}).`, `${num(min - points)} more points before you can cash out (minimum ${num(min)}).`)}</p>
+            <p className="hint">{ready >= min ? t(`${num(ready)} poin sudah bisa dicairkan.`, `${num(ready)} points are ready to cash out.`) : t(`${num(min - ready)} poin lagi untuk bisa dicairkan (minimal ${num(min)}).`, `${num(min - ready)} more points before you can cash out (minimum ${num(min)}).`)}
+              {w.pending > 0 && <> {t(`${num(w.pending)} poin menunggu pengepul menjemput jerigen.`, `${num(w.pending)} points are waiting for the collector's pickup.`)}</>}</p>
             <div className="row">
               {canDeposit && <Link className="btn dk" href="/setor">{t("Setor jelantah", "Deposit oil")}</Link>}
               <Link className="btn gh" href="/dompet">{t("Cairkan poin", "Cash out")}</Link>
@@ -154,7 +191,7 @@ export default async function Dashboard() {
                   <Link href={`/tiket/${r.code}`}>
                     <span className={`gr g${r.grade_verified ?? r.grade_claimed}`}>{r.grade_verified ?? r.grade_claimed}</span>
                     <span className="dl-m"><b className="mono">{r.code}</b><span className="muted">{liters(Number(r.liters_verified ?? r.liters_claimed))} · {r.drop_points?.name ?? "drop point"} · {dateTime(r.created_at, lang)}</span></span>
-                    <span className="dl-r">{r.points ? <b className="plus">+{num(r.points)}</b> : null}<span className={`tag ${STATUS_TAG[r.status]}`}>{L.status[r.status]}</span></span>
+                    <span className="dl-r">{r.points ? <b className={r.points_state === "tertahan" ? "held" : r.points_state === "hangus" ? "lost" : "plus"} title={r.points_state === "tertahan" ? t("Menunggu jemput pengepul", "Waiting for the collector's pickup") : undefined}>+{num(r.points)}</b> : null}<span className={`tag ${STATUS_TAG[r.status]}`}>{L.status[r.status]}</span></span>
                   </Link>
                 </li>
               ))}</ul>
@@ -170,6 +207,7 @@ export default async function Dashboard() {
                 <li><Link href="/admin?tab=cair"><span>{t("Pencairan poin", "Point cash-outs")}</span><b className={o.payouts_pending ? "hot" : ""}>{num(o.payouts_pending)}</b></Link></li>
                 <li><Link href="/admin?tab=pengepul"><span>{t("Calon pengepul", "Collector requests")}</span><b className={o.roles_pending ? "hot" : ""}>{num(o.roles_pending)}</b></Link></li>
                 <li><Link href="/admin?tab=setoran"><span>{t("Tiket lewat waktu", "Overdue tickets")}</span><b className={o.deposits_overdue ? "hot" : ""}>{num(o.deposits_overdue)}</b></Link></li>
+                {o.flags != null && <li><Link href="/admin?tab=curang"><span>{t("Tanda kecurangan", "Fraud flags")}</span><b className={o.flags ? "hot" : ""}>{num(o.flags)}</b></Link></li>}
               </ul>
             </div>
           )}
@@ -192,11 +230,11 @@ export default async function Dashboard() {
           )}
 
           <div className="card dhow">
-            <h2 className="dsec">{t("Cara dapat poin", "How to earn points")}</h2>
+            <h2 className="dsec">{FLOW_TITLE(profile.role, t)}</h2>
             <ol>
-              <li><b>1</b><span>{t("Tampung minyak bekas gorengan di botol.", "Collect used frying oil in a bottle.")}</span></li>
-              <li><b>2</b><span>{t("Buat tiket setor dan bawa ke drop point terdekat.", "Make a deposit ticket and take it to the nearest drop point.")}</span></li>
-              <li><b>3</b><span>{t(`Mitra menimbang, poin masuk. Poin bisa dicairkan mulai ${num(min)}.`, `The partner weighs it and points arrive. You can cash out from ${num(min)} points.`)}</span></li>
+              {flowSteps(profile.role, t, min, w.live).map(([s, href], i) => (
+                <li key={i}><b>{i + 1}</b><span>{href ? <Link href={href}>{s}</Link> : s}</span></li>
+              ))}
             </ol>
           </div>
         </div>

@@ -7,9 +7,11 @@ export const DEFAULT_SETTINGS: Settings = {
   mitra_share: 15,
   grade_b_factor: 0.8,
   rupiah_per_point: 10,
-  max_liters_per_day: 10,
+  max_liters_per_day: 5,
   max_pending_deposits: 5,
   min_payout_points: 1000,
+  pickup_tolerance_pct: 5,
+  payout_hold_days: 3,
 };
 
 export function split(s: Settings) {

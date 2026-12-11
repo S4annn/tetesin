@@ -19,7 +19,7 @@ import { getT } from "@/lib/i18n.server";
 const FEATURES = [
   [["Peta drop point terdekat", "Nearest drop points on a map"], ["Tandai lokasimu (rumah, kos, atau tempat usaha), lihat jarak dan isi jerigen tiap drop point sebelum berangkat.", "Mark your home, boarding house or business and check each drop point's distance and jerrycan level before you head out."],
     '<path d="M14 2a9 9 0 0 0-9 9c0 7 9 15 9 15s9-8 9-15a9 9 0 0 0-9-9z" fill="#d4452b"/><circle cx="14" cy="11" r="3.5" fill="#fff"/>'],
-  [["Tiket setor dengan kode QR", "Deposit tickets with a QR code"], ["Buat tiket, tunjukkan QR ke penjaga. Penjaga menimbang, memindai, dan poin masuk otomatis.", "Create a ticket and show the QR to the attendant. They weigh, scan, and your points arrive automatically."],
+  [["Tiket setor dengan kode QR", "Deposit tickets with a QR code"], ["Buat tiket, tunjukkan QR ke penjaga. Penjaga menimbang dan memindai, lalu poin masuk setelah pengepul menjemput jerigen.", "Create a ticket and show the QR to the attendant. They weigh and scan it, and your points arrive once a collector picks up the jerrycan."],
     '<rect x="3" y="5" width="22" height="18" rx="4" fill="#0b8582"/><path d="M8 14l4 4 8-8" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/>'],
   [["Dompet poin", "Points wallet"], ["Ajukan pencairan ke e-wallet, pulsa, atau voucher warung. Setiap poin masuk dan keluar tercatat.", "Cash out to an e-wallet, phone credit or a shop voucher. Every point in and out is recorded."],
     '<rect x="3" y="7" width="22" height="16" rx="4" fill="#f0910f"/><rect x="16" y="12" width="9" height="6" rx="2" fill="#3a1d00"/>'],
@@ -125,7 +125,7 @@ export default async function Home() {
             <div className="card"><Still k="dapur" className="r3" /><h3>{t("Pengguna", "Users")}</h3><p className="muted">{t("Siapa saja: rumah tangga, anak kos, usaha kuliner", "Anyone: households, boarding-house tenants, food businesses")}</p><ul>
               <li>{t("Cari drop point terdekat di peta", "Find the nearest drop point on the map")}</li>
               <li>{t("Buat tiket setor, tunjukkan QR ke penjaga", "Create a deposit ticket and show the QR to the attendant")}</li>
-              <li>{t("Poin masuk setelah minyak ditimbang", "Points arrive once the oil is weighed")}</li>
+              <li>{t("Poin masuk setelah minyak ditimbang dan dijemput pengepul", "Points arrive once the oil is weighed and picked up")}</li>
               <li>{t("Cairkan poin ke e-wallet, pulsa, atau voucher", "Cash out to an e-wallet, phone credit or a voucher")}</li></ul></div>
             <div className="card"><Still k="warung" className="r3" /><h3>{t("Mitra drop point", "Drop point partners")}</h3><p className="muted">{t("Warung, bank sampah, masjid, pos RT", "Shops, waste banks, mosques, neighbourhood posts")}</p><ul>
               <li>{t("Daftarkan tempat, admin meninjau sebelum tampil di peta", "Register your place; an admin reviews it before it shows on the map")}</li>
@@ -134,7 +134,7 @@ export default async function Home() {
               <li>{t(`Dapat bagian ${settings.mitra_share}% dari setiap liter yang diterima`, `Earn ${settings.mitra_share}% of every litre accepted`)}</li></ul></div>
             <div className="card"><Still k="truk" className="r3" /><h3>{t("Pengepul", "Collectors")}</h3><p className="muted">{t("Pembeli jelantah", "Used-oil buyers")}</p><ul>
               <li>{t("Daftar drop point dari jerigen paling penuh", "Drop points listed from the fullest jerrycan")}</li>
-              <li>{t("Catat liter yang diangkut", "Record the litres picked up")}</li>
+              <li>{t("Timbang ulang, foto timbangan, dan catat hasilnya", "Re-weigh, photo the scale and record the result")}</li>
               <li>{t("Riwayat jemput per drop point", "Pickup history per drop point")}</li></ul></div>
           </div>
         </div></section>
@@ -142,11 +142,22 @@ export default async function Home() {
         <section className="band"><div className="wrap money">
           <div><h2>{t("Ke mana uang per liter pergi", "Where the money per litre goes")}</h2><p>{t("Harga beli pengepul dibagi tiga. Penyetor dapat bagian terbesar dalam bentuk poin, sisanya untuk penjaga drop point dan ongkos jemput.", "The collector's buying price is split three ways. Depositors get the largest share as points; the rest goes to the drop point and to pickup costs.")}</p></div>
           <div>
-            <div className="flow">
-              <div style={{ flex: sp.depositor, background: "linear-gradient(180deg,#ffc35a,#f0910f)", color: "#3a1d00" }}>{t("Penyetor", "Depositor")} {rupiah(sp.depositor)}</div>
-              <div style={{ flex: sp.mitra, background: "#12302f", color: "#fff" }}>Drop point {rupiah(sp.mitra)}</div>
-              <div style={{ flex: sp.rest, background: "#0b8582", color: "#fff" }}>{t("Jemput", "Pickup")} {rupiah(sp.rest)}</div>
-            </div>
+            {(() => {
+              const parts: [string, number, string][] = [
+                [t("Penyetor", "Depositor"), sp.depositor, "linear-gradient(180deg,#ffc35a,#f0910f)"],
+                ["Drop point", sp.mitra, "#2b6d69"],
+                [t("Jemput dan operasional", "Pickup and running costs"), sp.rest, "#0b8582"],
+              ];
+              const total = Math.max(1, parts.reduce((a, p) => a + p[1], 0));
+              return (
+                <>
+                  <div className="flowbar" aria-hidden="true">{parts.map(([k, v, c]) => <i key={k} style={{ flex: Math.max(v, 0.0001), background: c }} />)}</div>
+                  <ul className="flowkey">{parts.map(([k, v, c]) => (
+                    <li key={k}><i style={{ background: c }} /><span>{k}</span><b>{rupiah(v)}</b><small>{Math.round((v / total) * 100)}%</small></li>
+                  ))}</ul>
+                </>
+              );
+            })()}
             <p className="muted">
               {live
                 ? t(<>Harga beli saat ini {rupiah(settings.price_per_liter)} per liter. 1 poin = {rupiah(settings.rupiah_per_point)}.</>,
@@ -165,6 +176,7 @@ export default async function Home() {
           <details><summary>{t("Kalau jerigen di drop point penuh?", "What if the jerrycan at a drop point is full?")}</summary><p>{t("Peta menandai drop point yang penuh supaya kamu memilih yang lain, dan drop point itu naik ke urutan atas daftar jemput pengepul.", "The map marks full drop points so you can pick another one, and that drop point moves to the top of the collectors' pickup list.")}</p></details>
           <details><summary>{t("Poin bisa ditukar jadi apa?", "What can I swap points for?")}</summary><p>{t(`Saldo e-wallet, pulsa, atau voucher warung, mulai dari ${num(settings.min_payout_points)} poin. Pencairan diperiksa dan dibayar manual oleh tim Tetesin, statusnya terlihat di dompet.`, `E-wallet balance, phone credit or a shop voucher, starting from ${num(settings.min_payout_points)} points. Cash-outs are checked and paid by hand by the Tetesin team, and you can follow the status in your wallet.`)}</p></details>
           <details><summary>{t("Bagaimana tempat saya jadi drop point?", "How does my place become a drop point?")}</summary><p>{t("Warung, bank sampah, masjid, pos RT, atau tempat lain yang mudah dijangkau warga bisa jadi drop point. Masuk dengan akun Google atau nomor HP, buka menu Jadi mitra, isi alamat dan tandai lokasi di peta. Setelah admin menyetujui, tempatmu tampil di peta dan kamu bisa memverifikasi setoran.", "A shop, waste bank, mosque, neighbourhood post or any place that is easy for neighbours to reach can be a drop point. Sign in with Google or your phone number, open Become a partner, fill in the address and mark the spot on the map. Once an admin approves it, your place appears on the map and you can verify deposits.")}</p></details>
+          <details><summary>{t("Kapan poin bisa dicairkan?", "When can I cash out my points?")}</summary><p>{t(`Mitra menimbang dan memfoto timbangan saat menerima setoran. Poin masuk ke dompet setelah pengepul menjemput jerigen dan hasil timbangnya cocok. Poin bisa dicairkan beberapa hari setelah masuk, mulai dari ${num(settings.min_payout_points)} poin, dan setiap pencairan diperiksa admin. Aturan ini menjaga supaya tidak ada setoran fiktif.`, `The partner weighs the oil and photographs the scale when accepting it. Points reach your wallet once a collector picks up the jerrycan and the weight matches. You can cash them out a few days after they arrive, from ${num(settings.min_payout_points)} points, and an admin checks every cash-out. These rules keep fake deposits out.`)}</p></details>
           <details><summary>{t("Kalau tiket setor tidak jadi dipakai?", "What if I don't use a deposit ticket?")}</summary><p>{t("Tiket yang tidak diverifikasi dalam 3 hari otomatis kedaluwarsa. Tidak ada poin yang berkurang.", "Tickets that aren't verified within 3 days expire automatically. You don't lose any points.")}</p></details>
         </div></section>
 
