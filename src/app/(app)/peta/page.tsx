@@ -10,13 +10,15 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function PetaPage() {
-  const { profile, user } = await requireProfile("/peta");
+  const { supabase, profile, user } = await requireProfile("/peta");
+  // Drop point milik sendiri tampil di peta, tapi tidak bisa dipakai menyetor (database menolaknya).
+  const { data: own } = await supabase.from("drop_points").select("id").eq("owner_id", user.id);
   const { t } = await getT();
   const kos = profile.kos_lat != null && profile.kos_lng != null ? { lat: profile.kos_lat, lng: profile.kos_lng } : null;
   return (
     <>
       <PageHead title={t("Peta drop point", "Drop point map")} sub={t("Drop point aktif diurutkan dari yang paling dekat.", "Active drop points, nearest first.")} />
-      <MapClient userId={user.id} kos={kos} canSetor={profile.role !== "pengepul"} />
+      <MapClient userId={user.id} kos={kos} canSetor={profile.role !== "pengepul"} ownIds={(own ?? []).map((d) => d.id)} />
     </>
   );
 }

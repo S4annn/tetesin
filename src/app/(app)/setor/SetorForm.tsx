@@ -7,7 +7,7 @@ import { distance, errorMessage, liters, num, pointsFor } from "@/lib/format";
 import type { Deposit, Grade, NearDropPoint, Settings } from "@/lib/types";
 import { useLang } from "@/components/prefs/LangProvider";
 
-export default function SetorForm({ list, settings, initialDp, hasKos }: { list: NearDropPoint[]; settings: Settings; initialDp?: string; hasKos: boolean }) {
+export default function SetorForm({ list, settings, initialDp, hasKos, onlyOwn = false }: { list: NearDropPoint[]; settings: Settings; initialDp?: string; hasKos: boolean; onlyOwn?: boolean }) {
   const router = useRouter();
   const { lang, t } = useLang();
   const [dp, setDp] = useState(list.some((d) => d.id === initialDp) ? initialDp! : "");
@@ -29,6 +29,9 @@ export default function SetorForm({ list, settings, initialDp, hasKos }: { list:
     router.push(`/tiket/${(data as Deposit).code}`);
   }
 
+  if (list.length === 0 && onlyOwn) return (
+    <div className="empty"><b>{t("Drop point aktif saat ini milikmu sendiri", "The only active drop points are yours")}</b>{t("Kamu tidak bisa menyetor ke drop point milikmu sendiri. Tiket bisa dibuat begitu ada drop point aktif milik orang lain, atau coba dengan akun lain.", "You can't deposit at your own drop point. You can create a ticket once someone else's drop point is active, or try with another account.")}</div>
+  );
   if (list.length === 0) return (
     <div className="empty"><b>{t("Belum ada drop point aktif", "No active drop points yet")}</b>{t("Belum bisa membuat tiket.", "You can't create a ticket yet.")} <Link href="/peta">{t("Buka peta", "Open the map")}</Link> {t("untuk mengecek lagi nanti.", "to check again later.")}</div>
   );

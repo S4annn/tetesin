@@ -12,7 +12,7 @@ import { geoMessage, locateDevice, type GeoFail } from "@/lib/geo";
 const FALLBACK = { lat: -6.1754, lng: 106.8272 }; // titik awal peta (Jakarta) sebelum lokasi diketahui
 type Pt = { lat: number; lng: number };
 
-export default function MapClient({ userId, kos, canSetor }: { userId: string; kos: Pt | null; canSetor: boolean }) {
+export default function MapClient({ userId, kos, canSetor, ownIds = [] }: { userId: string; kos: Pt | null; canSetor: boolean; ownIds?: string[] }) {
   const router = useRouter();
   const { lang, t } = useLang();
   const [here, setHere] = useState<Pt | null>(kos);
@@ -85,7 +85,8 @@ export default function MapClient({ userId, kos, canSetor }: { userId: string; k
                   <div className="meter"><i className={full ? "full" : ""} style={{ width: `${pct}%` }} /></div>
                   <span className="muted">{liters(Number(d.fill_liters))} {t("dari", "of")} {liters(Number(d.capacity_liters))}</span>
                 </div>
-                {canSetor && !full ? <Link className="btn sm" href={`/setor?dp=${d.id}`}>{t("Setor", "Deposit")}</Link> : <span />}
+                {ownIds.includes(d.id) ? <span className="tag" title={t("Kamu tidak bisa menyetor ke drop point milikmu sendiri.", "You can't deposit at your own drop point.")}>{t("Milikmu", "Yours")}</span>
+                  : canSetor && !full ? <Link className="btn sm" href={`/setor?dp=${d.id}`}>{t("Setor", "Deposit")}</Link> : <span />}
               </div>
             );
           })}</div>}

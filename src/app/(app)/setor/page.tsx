@@ -23,12 +23,14 @@ export default async function SetorPage({ searchParams }: PageProps<"/setor">) {
     supabase.from("drop_points").select("id").eq("owner_id", user.id),
   ]);
   const ownIds = new Set((own.data ?? []).map((d) => d.id));
-  const list = ((near.data ?? []) as NearDropPoint[]).filter((d) => !ownIds.has(d.id));
+  const all = (near.data ?? []) as NearDropPoint[];
+  const list = all.filter((d) => !ownIds.has(d.id));
+  const onlyOwn = list.length === 0 && all.length > 0;
   return (
     <>
       <PageHead title={t("Setor jelantah", "Deposit used oil")} sub={t("Buat tiket, bawa botol ke drop point, tunjukkan kode ke penjaga.", "Create a ticket, bring the bottle to the drop point, show the code to the attendant.")} />
       {near.error ? <div className="err" role="alert">{t("Daftar drop point gagal dimuat. Muat ulang halaman.", "Couldn't load drop points. Reload the page.")}</div>
-        : <SetorForm list={list} settings={settings} initialDp={dp} hasKos={profile.kos_lat != null} />}
+        : <SetorForm list={list} settings={settings} initialDp={dp} hasKos={profile.kos_lat != null} onlyOwn={onlyOwn} />}
     </>
   );
 }
