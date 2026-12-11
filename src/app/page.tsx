@@ -6,21 +6,22 @@ import Finder from "@/components/landing/Finder";
 import Reveal from "@/components/landing/Reveal";
 import Still from "@/components/landing/Still";
 import SiteFooter from "@/components/SiteFooter";
-import { PIPE_SVG, PLACES, JOURNEY } from "@/components/landing/art";
+import { pipeSvg, PLACES, JOURNEY } from "@/components/landing/art";
 import { loadSettings } from "@/lib/settings.server";
 import { split } from "@/lib/settings";
 import { rupiah, num } from "@/lib/format";
 import { hasSupabaseEnv } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
+import { getT } from "@/lib/i18n.server";
 
 const FEATURES = [
-  ["Peta drop point terdekat", "Tandai lokasi kos, lihat jarak dan isi jerigen tiap drop point sebelum berangkat.",
+  [["Peta drop point terdekat", "Nearest drop points on a map"], ["Tandai lokasi kos, lihat jarak dan isi jerigen tiap drop point sebelum berangkat.", "Mark where you live and check each drop point's distance and jerrycan level before you head out."],
     '<path d="M14 2a9 9 0 0 0-9 9c0 7 9 15 9 15s9-8 9-15a9 9 0 0 0-9-9z" fill="#d4452b"/><circle cx="14" cy="11" r="3.5" fill="#fff"/>'],
-  ["Tiket setor dengan kode QR", "Buat tiket, tunjukkan QR ke penjaga. Penjaga menimbang, memindai, dan poin masuk otomatis.",
+  [["Tiket setor dengan kode QR", "Deposit tickets with a QR code"], ["Buat tiket, tunjukkan QR ke penjaga. Penjaga menimbang, memindai, dan poin masuk otomatis.", "Create a ticket and show the QR to the attendant. They weigh, scan, and your points arrive automatically."],
     '<rect x="3" y="5" width="22" height="18" rx="4" fill="#0b8582"/><path d="M8 14l4 4 8-8" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/>'],
-  ["Dompet poin", "Ajukan pencairan ke e-wallet, pulsa, atau voucher warung. Setiap poin masuk dan keluar tercatat.",
+  [["Dompet poin", "Points wallet"], ["Ajukan pencairan ke e-wallet, pulsa, atau voucher warung. Setiap poin masuk dan keluar tercatat.", "Cash out to an e-wallet, phone credit or a shop voucher. Every point in and out is recorded."],
     '<rect x="3" y="7" width="22" height="16" rx="4" fill="#f0910f"/><rect x="16" y="12" width="9" height="6" rx="2" fill="#3a1d00"/>'],
-  ["Daftar jemput pengepul", "Drop point diurutkan dari jerigen paling penuh. Catat liter yang diangkut, jerigen kembali kosong.",
+  [["Daftar jemput pengepul", "Collector pickup list"], ["Drop point diurutkan dari jerigen paling penuh. Catat liter yang diangkut, jerigen kembali kosong.", "Drop points are sorted by the fullest jerrycan. Record the litres picked up and the jerrycan starts empty again."],
     '<rect x="2" y="8" width="15" height="11" rx="3" fill="#f0910f"/><path d="M17 11h4l4 4v4h-8z" fill="#0b8582"/><circle cx="7" cy="21" r="3" fill="#12302f"/><circle cx="21" cy="21" r="3" fill="#12302f"/>'],
 ] as const;
 
@@ -35,10 +36,16 @@ async function isLoggedIn() {
   }
 }
 
+// "e-wallet" dibungkus nowrap supaya tidak terpotong jadi "e-" dan "wallet" di akhir baris.
+const EW = <span className="nb">e-wallet</span>;
+
 export default async function Home() {
-  const [{ settings, live }, loggedIn] = await Promise.all([loadSettings(), isLoggedIn()]);
+  const [{ settings, live }, loggedIn, { lang, t }] = await Promise.all([loadSettings(), isLoggedIn(), getT()]);
+  const en = lang === "en";
   const sp = split(settings);
   const start = loggedIn ? "/app" : "/masuk";
+  const openApp = t("Buka aplikasi", "Open the app");
+  const words = t(["Setetes", "jelantah,", "jadi", "poin."], ["Every", "drop", "becomes", "points."]);
 
   return (
     <div id="pLanding">
@@ -49,103 +56,118 @@ export default async function Home() {
           <HeroScene />
           <div className="hcopy">
             <h1 className="hh">
-              {["Setetes", "jelantah,", "jadi", "poin."].map((w, i) => (
+              {words.map((w, i) => (
                 <Fragment key={w}>{i > 0 && " "}<span className={i === 3 ? "w hl" : "w"} style={{ "--i": i } as React.CSSProperties}>{w}</span></Fragment>
               ))}
             </h1>
-            <p className="lead in1">Setor minyak goreng bekas ke warung dekat kos, tukar poinnya jadi saldo e-wallet. Pengepul menjemput saat jerigen penuh.</p>
+            <p className="lead in1">{en
+              ? <>Drop off used cooking oil at a shop near your boarding house and swap the points for {EW} balance. Collectors pick up when the jerrycan is full.</>
+              : <>Setor minyak goreng bekas ke warung dekat kos, tukar poinnya jadi saldo {EW}. Pengepul menjemput saat jerigen penuh.</>}</p>
           </div>
         </section>
         <Finder settings={settings} live={live} loggedIn={loggedIn} />
         <div className="wrap places">
-          <p>Drop point bisa dibuka di</p>
-          <ul>{PLACES.map((p) => <li key={p.label}><svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: p.svg }} />{p.label}</li>)}</ul>
+          <p>{t("Drop point bisa dibuka di", "A drop point can be a")}</p>
+          <ul>{PLACES.map((p) => <li key={p.label}><svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: p.svg }} />{en ? p.en : p.label}</li>)}</ul>
         </div>
 
         <section className="band" id="masalah"><div className="wrap problem">
           <div>
-            <h2>Masalahnya ada di wastafel kos</h2>
-            <p className="big">Satu kos punya terlalu sedikit jelantah untuk dijemput pengepul. Akhirnya minyak bekas dituang ke wastafel.</p>
-            <p>Minyak membeku di pipa, menyumbat saluran kos, lalu ikut mencemari air. Padahal pengepul membeli jelantah sebagai bahan baku biodiesel. Yang hilang hanya satu hal: titik kumpul di dekat kos.</p>
+            <h2>{t("Masalahnya ada di wastafel kos", "The problem starts at the sink")}</h2>
+            <p className="big">{t("Satu kos punya terlalu sedikit jelantah untuk dijemput pengepul. Akhirnya minyak bekas dituang ke wastafel.", "One boarding house has too little used oil for a collector to pick up. So the oil goes down the sink.")}</p>
+            <p>{t("Minyak membeku di pipa, menyumbat saluran kos, lalu ikut mencemari air. Padahal pengepul membeli jelantah sebagai bahan baku biodiesel. Yang hilang hanya satu hal: titik kumpul di dekat kos.", "It sets in the pipes, clogs the drains and ends up polluting the water. Yet collectors buy used cooking oil as biodiesel feedstock. Only one thing is missing: a collection point close to home.")}</p>
           </div>
-          <div className="pipe"><svg viewBox="0 0 420 260" role="img" aria-label="Perbandingan: wastafel tersumbat minyak dan botol jelantah yang dikumpulkan" dangerouslySetInnerHTML={{ __html: PIPE_SVG }} /></div>
+          <div className="pipe"><svg viewBox="0 0 420 260" role="img" aria-label={t("Perbandingan: wastafel tersumbat minyak dan botol jelantah yang dikumpulkan", "Comparison: a sink clogged with oil and a bottle of collected used oil")} dangerouslySetInnerHTML={{ __html: pipeSvg(lang) }} /></div>
         </div></section>
 
         <section className="band journey" id="cara"><div className="wrap">
-          <h2>Perjalanan sebotol jelantah</h2>
-          <p style={{ maxWidth: "40em" }}>Dari dapur kos sampai jadi bahan bakar, setiap langkah tercatat di aplikasi.</p>
+          <h2>{t("Perjalanan sebotol jelantah", "The journey of one bottle of used oil")}</h2>
+          <p style={{ maxWidth: "40em" }}>{t("Dari dapur kos sampai jadi bahan bakar, setiap langkah tercatat di aplikasi.", "From the kitchen to fuel, every step is recorded in the app.")}</p>
           <div className="jr">
             {JOURNEY.map((j, i) => (
               <div className="card" key={j.title}>
                 <Still k={j.still} className="j3" fallback={<svg viewBox="40 0 180 120" aria-hidden="true" dangerouslySetInnerHTML={{ __html: j.svg }} />} />
-                <span className="jstep">Langkah {i + 1}</span>
-                <h3>{j.title}</h3>
-                <p className="muted" style={{ margin: 0 }}>{j.text}</p>
+                <span className="jstep">{t("Langkah", "Step")} {i + 1}</span>
+                <h3>{en ? j.titleEn : j.title}</h3>
+                <p className="muted" style={{ margin: 0 }}>{en ? j.textEn : j.text}</p>
               </div>
             ))}
           </div>
         </div></section>
 
         <section className="band" id="fitur"><div className="wrap feat">
-          <div className="phone" aria-label="Contoh tampilan aplikasi"><div className="scr">
+          <div className="phone" aria-label={t("Contoh tampilan aplikasi", "Example app screen")}><div className="scr">
             <div className="notch" />
-            <div className="mini am"><div>Saldo poin</div><b className="n">980</b><div>setara {rupiah(980 * settings.rupiah_per_point)}</div></div>
-            <div className="mini"><b>Drop point terdekat</b><br /><span className="muted">Warung contoh, 180 m</span><div className="meter"><i style={{ width: "30%" }} /></div></div>
-            <div className="mini"><b>TS-4F81A2</b> <span className="tag wait">Menunggu</span><br /><span className="muted">1,5 L di laundry contoh</span></div>
-            <p className="muted" style={{ textAlign: "center", margin: "6px 0 0" }}>Tampilan contoh</p>
+            <div className="mini am"><div>{t("Saldo poin", "Points balance")}</div><b className="n">980</b><div>{t("setara", "worth")} {rupiah(980 * settings.rupiah_per_point)}</div></div>
+            <div className="mini"><b>{t("Drop point terdekat", "Nearest drop point")}</b><br /><span className="muted">{t("Warung contoh, 180 m", "Sample shop, 180 m")}</span><div className="meter"><i style={{ width: "30%" }} /></div></div>
+            <div className="mini"><b>TS-4F81A2</b> <span className="tag wait">{t("Menunggu", "Waiting")}</span><br /><span className="muted">{t("1,5 L di laundry contoh", "1.5 L at a sample laundry")}</span></div>
+            <p className="muted" style={{ textAlign: "center", margin: "6px 0 0" }}>{t("Tampilan contoh", "Sample screen")}</p>
           </div></div>
           <div>
-            <h2>Semua yang dibutuhkan dari dapur sampai truk</h2>
+            <h2>{t("Semua yang dibutuhkan dari dapur sampai truk", "Everything from the kitchen to the truck")}</h2>
             <div className="flist">
-              {FEATURES.map(([t, d, ic]) => (
-                <div className="fi" key={t}>
+              {FEATURES.map(([tt, d, ic]) => (
+                <div className="fi" key={tt[0]}>
                   <span className="ic"><svg viewBox="0 0 28 28" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ic }} /></span>
-                  <div><h3>{t}</h3><p className="muted" style={{ margin: 0 }}>{d}</p></div>
+                  <div><h3>{t(tt[0], tt[1])}</h3><p className="muted" style={{ margin: 0 }}>{t(d[0], d[1])}</p></div>
                 </div>
               ))}
             </div>
-            <div className="row"><Link className="btn" href={start}>{loggedIn ? "Buka aplikasi" : "Daftar dengan nomor HP"}</Link></div>
+            <div className="row"><Link className="btn" href={start}>{loggedIn ? openApp : t("Daftar gratis", "Sign up free")}</Link></div>
           </div>
         </div></section>
 
         <section className="band" id="peran"><div className="wrap">
-          <h2>Satu aplikasi, tiga peran</h2>
+          <h2>{t("Satu aplikasi, tiga peran", "One app, three roles")}</h2>
           <div className="roles3">
-            <div className="card"><Still k="dapur" className="r3" /><h3>Anak kos</h3><p className="muted">Penyetor</p><ul><li>Cari drop point terdekat dari kos di peta</li><li>Buat tiket setor, tunjukkan QR ke penjaga</li><li>Poin masuk setelah minyak ditimbang</li><li>Cairkan poin ke e-wallet, pulsa, atau voucher</li></ul></div>
-            <div className="card"><Still k="warung" className="r3" /><h3>Mitra drop point</h3><p className="muted">Warung, laundry, pos satpam</p><ul><li>Daftarkan tempat, admin meninjau sebelum tampil di peta</li><li>Timbang dan pindai tiket setoran</li><li>Tolak minyak yang tercampur air atau sabun</li><li>Dapat bagian {settings.mitra_share}% dari setiap liter yang diterima</li></ul></div>
-            <div className="card"><Still k="truk" className="r3" /><h3>Pengepul</h3><p className="muted">Pembeli jelantah</p><ul><li>Daftar drop point dari jerigen paling penuh</li><li>Catat liter yang diangkut</li><li>Riwayat jemput per drop point</li></ul></div>
+            <div className="card"><Still k="dapur" className="r3" /><h3>{t("Anak kos", "Residents")}</h3><p className="muted">{t("Penyetor", "Depositors")}</p><ul>
+              <li>{t("Cari drop point terdekat dari kos di peta", "Find the nearest drop point on the map")}</li>
+              <li>{t("Buat tiket setor, tunjukkan QR ke penjaga", "Create a deposit ticket and show the QR to the attendant")}</li>
+              <li>{t("Poin masuk setelah minyak ditimbang", "Points arrive once the oil is weighed")}</li>
+              <li>{t("Cairkan poin ke e-wallet, pulsa, atau voucher", "Cash out to an e-wallet, phone credit or a voucher")}</li></ul></div>
+            <div className="card"><Still k="warung" className="r3" /><h3>{t("Mitra drop point", "Drop point partners")}</h3><p className="muted">{t("Warung, laundry, pos satpam", "Shops, laundries, security posts")}</p><ul>
+              <li>{t("Daftarkan tempat, admin meninjau sebelum tampil di peta", "Register your place; an admin reviews it before it shows on the map")}</li>
+              <li>{t("Timbang dan pindai tiket setoran", "Weigh the oil and scan deposit tickets")}</li>
+              <li>{t("Tolak minyak yang tercampur air atau sabun", "Reject oil mixed with water or soap")}</li>
+              <li>{t(`Dapat bagian ${settings.mitra_share}% dari setiap liter yang diterima`, `Earn ${settings.mitra_share}% of every litre accepted`)}</li></ul></div>
+            <div className="card"><Still k="truk" className="r3" /><h3>{t("Pengepul", "Collectors")}</h3><p className="muted">{t("Pembeli jelantah", "Used-oil buyers")}</p><ul>
+              <li>{t("Daftar drop point dari jerigen paling penuh", "Drop points listed from the fullest jerrycan")}</li>
+              <li>{t("Catat liter yang diangkut", "Record the litres picked up")}</li>
+              <li>{t("Riwayat jemput per drop point", "Pickup history per drop point")}</li></ul></div>
           </div>
         </div></section>
 
         <section className="band"><div className="wrap money">
-          <div><h2>Ke mana uang per liter pergi</h2><p>Harga beli pengepul dibagi tiga. Penyetor dapat bagian terbesar dalam bentuk poin, sisanya untuk penjaga drop point dan ongkos jemput.</p></div>
+          <div><h2>{t("Ke mana uang per liter pergi", "Where the money per litre goes")}</h2><p>{t("Harga beli pengepul dibagi tiga. Penyetor dapat bagian terbesar dalam bentuk poin, sisanya untuk penjaga drop point dan ongkos jemput.", "The collector's buying price is split three ways. Depositors get the largest share as points; the rest goes to the drop point and to pickup costs.")}</p></div>
           <div>
             <div className="flow">
-              <div style={{ flex: sp.depositor, background: "linear-gradient(180deg,#ffc35a,#f0910f)", color: "#3a1d00" }}>Penyetor {rupiah(sp.depositor)}</div>
+              <div style={{ flex: sp.depositor, background: "linear-gradient(180deg,#ffc35a,#f0910f)", color: "#3a1d00" }}>{t("Penyetor", "Depositor")} {rupiah(sp.depositor)}</div>
               <div style={{ flex: sp.mitra, background: "#12302f", color: "#fff" }}>Drop point {rupiah(sp.mitra)}</div>
-              <div style={{ flex: sp.rest, background: "#0b8582", color: "#fff" }}>Jemput {rupiah(sp.rest)}</div>
+              <div style={{ flex: sp.rest, background: "#0b8582", color: "#fff" }}>{t("Jemput", "Pickup")} {rupiah(sp.rest)}</div>
             </div>
             <p className="muted">
               {live
-                ? <>Harga beli saat ini {rupiah(settings.price_per_liter)} per liter. 1 poin = {rupiah(settings.rupiah_per_point)}.</>
-                : <><span className="tag as">harga contoh</span> {rupiah(settings.price_per_liter)} per liter. Harga asli diatur admin.</>}
+                ? t(<>Harga beli saat ini {rupiah(settings.price_per_liter)} per liter. 1 poin = {rupiah(settings.rupiah_per_point)}.</>,
+                  <>Current buying price {rupiah(settings.price_per_liter)} per litre. 1 point = {rupiah(settings.rupiah_per_point)}.</>)
+                : t(<><span className="tag as">harga contoh</span> {rupiah(settings.price_per_liter)} per liter. Harga asli diatur admin.</>,
+                  <><span className="tag as">sample price</span> {rupiah(settings.price_per_liter)} per litre. The real price is set by an admin.</>)}
             </p>
           </div>
         </div></section>
 
         <section className="band" id="tanya" style={{ paddingTop: 0 }}><div className="wrap faq" style={{ maxWidth: 860 }}>
-          <h2>Tanya jawab</h2>
-          <details><summary>Minyak bekas menggoreng ikan atau ayam boleh disetor?</summary><p>Boleh. Yang penting sudah dingin, disaring dari remah, dan tidak tercampur air atau sabun. Minyak yang masih ada remah tetap diterima dengan poin {num(settings.grade_b_factor * 100)}%.</p></details>
-          <details><summary>Berapa minimal dan maksimal setor?</summary><p>Minimal 0,1 liter per tiket. Supaya adil, satu akun bisa menyetor sampai {num(settings.max_liters_per_day)} liter per hari dan punya paling banyak {settings.max_pending_deposits} tiket yang belum diverifikasi.</p></details>
-          <details><summary>Kalau jerigen di drop point penuh?</summary><p>Peta menandai drop point yang penuh supaya kamu memilih yang lain, dan drop point itu naik ke urutan atas daftar jemput pengepul.</p></details>
-          <details><summary>Poin bisa ditukar jadi apa?</summary><p>Saldo e-wallet, pulsa, atau voucher warung, mulai dari {num(settings.min_payout_points)} poin. Pencairan diperiksa dan dibayar manual oleh tim Tetesin, statusnya terlihat di dompet.</p></details>
-          <details><summary>Bagaimana warung saya jadi drop point?</summary><p>Masuk dengan nomor HP, buka menu Jadi mitra, isi alamat dan tandai lokasi di peta. Setelah admin menyetujui, warungmu tampil di peta dan kamu bisa memverifikasi setoran.</p></details>
-          <details><summary>Kalau tiket setor tidak jadi dipakai?</summary><p>Tiket yang tidak diverifikasi dalam 3 hari otomatis kedaluwarsa. Tidak ada poin yang berkurang.</p></details>
+          <h2>{t("Tanya jawab", "FAQ")}</h2>
+          <details><summary>{t("Minyak bekas menggoreng ikan atau ayam boleh disetor?", "Can I drop off oil used for frying fish or chicken?")}</summary><p>{t(`Boleh. Yang penting sudah dingin, disaring dari remah, dan tidak tercampur air atau sabun. Minyak yang masih ada remah tetap diterima dengan poin ${num(settings.grade_b_factor * 100)}%.`, `Yes. Just make sure it has cooled, is strained of crumbs, and isn't mixed with water or soap. Oil that still has crumbs is accepted at ${num(settings.grade_b_factor * 100)}% points.`)}</p></details>
+          <details><summary>{t("Berapa minimal dan maksimal setor?", "What are the minimum and maximum amounts?")}</summary><p>{t(`Minimal 0,1 liter per tiket. Supaya adil, satu akun bisa menyetor sampai ${num(settings.max_liters_per_day)} liter per hari dan punya paling banyak ${settings.max_pending_deposits} tiket yang belum diverifikasi.`, `At least 0.1 litre per ticket. To keep it fair, one account can drop off up to ${num(settings.max_liters_per_day)} litres a day and have at most ${settings.max_pending_deposits} unverified tickets.`)}</p></details>
+          <details><summary>{t("Kalau jerigen di drop point penuh?", "What if the jerrycan at a drop point is full?")}</summary><p>{t("Peta menandai drop point yang penuh supaya kamu memilih yang lain, dan drop point itu naik ke urutan atas daftar jemput pengepul.", "The map marks full drop points so you can pick another one, and that drop point moves to the top of the collectors' pickup list.")}</p></details>
+          <details><summary>{t("Poin bisa ditukar jadi apa?", "What can I swap points for?")}</summary><p>{t(`Saldo e-wallet, pulsa, atau voucher warung, mulai dari ${num(settings.min_payout_points)} poin. Pencairan diperiksa dan dibayar manual oleh tim Tetesin, statusnya terlihat di dompet.`, `E-wallet balance, phone credit or a shop voucher, starting from ${num(settings.min_payout_points)} points. Cash-outs are checked and paid by hand by the Tetesin team, and you can follow the status in your wallet.`)}</p></details>
+          <details><summary>{t("Bagaimana warung saya jadi drop point?", "How does my shop become a drop point?")}</summary><p>{t("Masuk dengan akun Google atau nomor HP, buka menu Jadi mitra, isi alamat dan tandai lokasi di peta. Setelah admin menyetujui, warungmu tampil di peta dan kamu bisa memverifikasi setoran.", "Sign in with Google or your phone number, open Become a partner, fill in the address and mark the spot on the map. Once an admin approves it, your shop appears on the map and you can verify deposits.")}</p></details>
+          <details><summary>{t("Kalau tiket setor tidak jadi dipakai?", "What if I don't use a deposit ticket?")}</summary><p>{t("Tiket yang tidak diverifikasi dalam 3 hari otomatis kedaluwarsa. Tidak ada poin yang berkurang.", "Tickets that aren't verified within 3 days expire automatically. You don't lose any points.")}</p></details>
         </div></section>
 
         <section className="band" style={{ paddingTop: 0 }}><div className="wrap"><div className="cta">
-          <div><h2>Mulai dari satu botol di dapur kosmu</h2><p style={{ margin: 0 }}>Daftar dengan nomor HP, tandai lokasi kos, dan lihat drop point terdekat.</p></div>
-          <div className="ctaR"><Still k="jer" className="ctaImg" /><Link className="btn amb" href={start}>{loggedIn ? "Buka aplikasi" : "Daftar sekarang"}</Link></div>
+          <div><h2>{t("Mulai dari satu botol di dapur kosmu", "Start with one bottle in your kitchen")}</h2><p style={{ margin: 0 }}>{t("Daftar dengan akun Google atau nomor HP, tandai lokasi kos, dan lihat drop point terdekat.", "Sign up with Google or your phone number, mark where you live, and see the nearest drop points.")}</p></div>
+          <div className="ctaR"><Still k="jer" className="ctaImg" /><Link className="btn amb" href={start}>{loggedIn ? openApp : t("Daftar sekarang", "Sign up now")}</Link></div>
         </div></div></section>
       </main>
       <SiteFooter />

@@ -1,11 +1,13 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { StillKey } from "./Still";
+import { useLang } from "@/components/prefs/LangProvider";
 
 /* Diorama 3D melayang saat senja: warung drop point, jerigen, koin poin, ban berjalan botol, truk pengepul.
    three.js dimuat terpisah (dynamic import) supaya teks hero tampil lebih dulu. Tanpa WebGL, panel tetap
    bergradasi dan ilustrasi bagian bawah memakai SVG cadangan. */
 export default function HeroScene() {
+  const { t } = useLang();
   const cvRef = useRef<HTMLCanvasElement>(null);
   const [loading, setLoading] = useState(true);
 
@@ -200,7 +202,7 @@ export default function HeroScene() {
   return (
     <>
       <canvas id="three" ref={cvRef} aria-hidden="true" />
-      {loading && <p className="load3d">Memuat ilustrasi 3D...</p>}
+      {loading && <p className="load3d">{t("Memuat ilustrasi 3D...", "Loading 3D illustration...")}</p>}
     </>
   );
 }

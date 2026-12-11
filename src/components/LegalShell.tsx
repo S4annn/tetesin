@@ -1,12 +1,16 @@
 import Link from "next/link";
 import SiteFooter from "./SiteFooter";
+import Prefs from "./prefs/Prefs";
+import { getT } from "@/lib/i18n.server";
 
-export default function LegalShell({ children }: { children: React.ReactNode }) {
+export default async function LegalShell({ children }: { children: React.ReactNode }) {
+  const { t } = await getT();
   return (
     <>
       <header className="lnav"><div className="wrap">
         <Link className="brand" href="/">Tetesin<b>.</b></Link>
-        <Link className="btn sm" href="/masuk" style={{ marginLeft: "auto" }}>Masuk</Link>
+        <Prefs className="navPrefs" />
+        <Link className="btn sm" href="/masuk">{t("Masuk", "Sign in")}</Link>
       </div></header>
       <main className="legal">{children}</main>
       <SiteFooter />

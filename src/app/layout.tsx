@@ -1,6 +1,10 @@
 import { SITE_URL } from "@/lib/site";
 import type { Metadata, Viewport } from "next";
 import { Figtree } from "next/font/google";
+import { LangProvider } from "@/components/prefs/LangProvider";
+import { THEME_SCRIPT } from "@/components/prefs/theme";
+import { htmlLang } from "@/lib/i18n";
+import { getLang } from "@/lib/i18n.server";
 import "./globals.css";
 
 // Figtree: geometris yang ramah, bentuk huruf terbuka, tetap terbaca di HP kecil.
@@ -8,19 +12,38 @@ const figtree = Figtree({ subsets: ["latin"], weight: ["400", "500", "600", "700
 
 const siteUrl = SITE_URL;
 
-export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
-  title: { default: "Tetesin · jelantah jadi poin", template: "%s · Tetesin" },
-  description: "Setor minyak goreng bekas ke drop point dekat kos, kumpulkan poin, tukar ke saldo e-wallet. Pengepul menjemput saat jerigen penuh.",
-  openGraph: { title: "Tetesin · jelantah jadi poin", description: "Setor jelantah ke warung dekat kos, dapat poin.", locale: "id_ID", type: "website" },
+export async function generateMetadata(): Promise<Metadata> {
+  const en = (await getLang()) === "en";
+  const title = en ? "Tetesin · used cooking oil into points" : "Tetesin · jelantah jadi poin";
+  return {
+    metadataBase: new URL(siteUrl),
+    title: { default: title, template: "%s · Tetesin" },
+    description: en
+      ? "Drop used cooking oil at a drop point near your boarding house, collect points, and swap them for e-wallet balance. Collectors pick up when the jerrycan is full."
+      : "Setor minyak goreng bekas ke drop point dekat kos, kumpulkan poin, tukar ke saldo e-wallet. Pengepul menjemput saat jerigen penuh.",
+    openGraph: {
+      title,
+      description: en ? "Drop used cooking oil at a shop near you, earn points." : "Setor jelantah ke warung dekat kos, dapat poin.",
+      locale: en ? "en_US" : "id_ID",
+      type: "website",
+    },
+  };
+}
+
+export const viewport: Viewport = {
+  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#141a3a" }, { media: "(prefers-color-scheme: dark)", color: "#0b0f24" }],
+  width: "device-width",
+  initialScale: 1,
 };
 
-export const viewport: Viewport = { themeColor: "#141a3a", width: "device-width", initialScale: 1 };
-
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const lang = await getLang();
   return (
-    <html lang="id" className={figtree.variable}>
-      <body>{children}</body>
+    <html lang={htmlLang(lang)} data-theme="light" className={figtree.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
+      <body><LangProvider lang={lang}>{children}</LangProvider></body>
     </html>
   );
 }

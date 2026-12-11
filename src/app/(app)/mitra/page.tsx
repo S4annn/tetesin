@@ -1,15 +1,20 @@
 import type { Metadata } from "next";
+import { getT } from "@/lib/i18n.server";
 import Link from "next/link";
 import PageHead from "@/components/app/PageHead";
 import VerifyPanel from "./VerifyPanel";
 import { requireProfile } from "@/lib/auth";
-import { dateTime, liters } from "@/lib/format";
+import { dateTime, labels, liters } from "@/lib/format";
 import type { Deposit, DropPoint } from "@/lib/types";
 
-export const metadata: Metadata = { title: "Verifikasi setoran" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t("Verifikasi setoran", "Verify deposits") };
+}
 
 export default async function MitraPage({ searchParams }: PageProps<"/mitra">) {
   const sp = await searchParams;
+  const { lang, t } = await getT();
   const kode = typeof sp.kode === "string" ? sp.kode : "";
   const { supabase, user } = await requireProfile("/mitra", ["mitra"]);
   const { data: dps } = await supabase.from("drop_points").select("*").eq("owner_id", user.id);
@@ -23,28 +28,28 @@ export default async function MitraPage({ searchParams }: PageProps<"/mitra">) {
 
   return (
     <>
-      <PageHead title="Verifikasi setoran" sub="Timbang minyaknya, pindai atau ketik kode tiket, lalu terima atau tolak." />
-      {mine.length === 0 ? <div className="empty"><b>Belum punya drop point</b><Link href="/mitra/daftar">Daftarkan tempatmu</Link> dulu.</div> : (
+      <PageHead title={t("Verifikasi setoran", "Verify deposits")} sub={t("Timbang minyaknya, pindai atau ketik kode tiket, lalu terima atau tolak.", "Weigh the oil, scan or type the ticket code, then accept or reject.")} />
+      {mine.length === 0 ? <div className="empty"><b>{t("Belum punya drop point", "No drop point yet")}</b><Link href="/mitra/daftar">{t("Daftarkan tempatmu", "Register your place")}</Link> {t("dulu.", "first.")}</div> : (
         <div className="split">
           <VerifyPanel key={kode} initialCode={kode} />
           <div className="stack">
             <div className="card">
-              <h2 style={{ fontSize: 22 }}>Tiket menunggu</h2>
-              {error ? <div className="err" role="alert">Daftar tiket gagal dimuat.</div>
-                : pending.length === 0 ? <div className="empty"><b>Tidak ada tiket menunggu</b>Tiket baru muncul di sini saat penyetor membuatnya.</div>
+              <h2 style={{ fontSize: 22 }}>{t("Tiket menunggu", "Waiting tickets")}</h2>
+              {error ? <div className="err" role="alert">{t("Daftar tiket gagal dimuat.", "Couldn't load tickets.")}</div>
+                : pending.length === 0 ? <div className="empty"><b>{t("Tidak ada tiket menunggu", "No waiting tickets")}</b>{t("Tiket baru muncul di sini saat penyetor membuatnya.", "New tickets show up here when depositors create them.")}</div>
                 : <div className="list">{pending.map((d) => (
                   <div className="it" key={d.id}>
                     <span className="av t">{d.grade_claimed}</span>
-                    <div><b>{d.code}</b><br /><span className="muted">{liters(Number(d.liters_claimed))} · {name.get(d.drop_point_id)} · {dateTime(d.created_at)}</span></div>
-                    <Link className="btn sec sm" href={`/mitra?kode=${d.code}`} scroll={false}>Pilih</Link>
+                    <div><b>{d.code}</b><br /><span className="muted">{liters(Number(d.liters_claimed))} · {name.get(d.drop_point_id)} · {dateTime(d.created_at, lang)}</span></div>
+                    <Link className="btn sec sm" href={`/mitra?kode=${d.code}`} scroll={false}>{t("Pilih", "Select")}</Link>
                   </div>
                 ))}</div>}
             </div>
             <div className="card">
-              <h2 style={{ fontSize: 22 }}>Jerigen</h2>
+              <h2 style={{ fontSize: 22 }}>{t("Jerigen", "Jerrycans")}</h2>
               {mine.map((d) => {
                 const pct = Math.min(100, (Number(d.fill_liters) / Number(d.capacity_liters)) * 100);
-                return <div key={d.id} style={{ marginTop: 8 }}><b>{d.name}</b> <span className="muted">{d.status}</span><div className="meter"><i className={pct >= 90 ? "full" : ""} style={{ width: `${pct}%` }} /></div><span className="muted">{liters(Number(d.fill_liters))} dari {liters(Number(d.capacity_liters))}</span></div>;
+                return <div key={d.id} style={{ marginTop: 8 }}><b>{d.name}</b> <span className="muted">{labels(lang).dropPoint[d.status]}</span><div className="meter"><i className={pct >= 90 ? "full" : ""} style={{ width: `${pct}%` }} /></div><span className="muted">{liters(Number(d.fill_liters))} {t("dari", "of")} {liters(Number(d.capacity_liters))}</span></div>;
               })}
             </div>
           </div>

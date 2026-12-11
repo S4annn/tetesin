@@ -1,17 +1,22 @@
 import type { Metadata } from "next";
+import { getT } from "@/lib/i18n.server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 import PageHead from "@/components/app/PageHead";
 import { requireProfile } from "@/lib/auth";
-import { dateTime, liters, num, STATUS_LABEL, STATUS_TAG } from "@/lib/format";
+import { dateTime, labels, liters, num, STATUS_TAG } from "@/lib/format";
 import type { Deposit, DropPoint } from "@/lib/types";
 
-export const metadata: Metadata = { title: "Tiket setor" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t("Tiket setor", "Deposit ticket") };
+}
 
 export default async function TiketPage({ params }: PageProps<"/tiket/[code]">) {
   const { code } = await params;
   const { supabase } = await requireProfile(`/tiket/${code}`);
+  const { lang, t } = await getT();
   const clean = decodeURIComponent(code).toUpperCase();
   if (!/^TS-[0-9A-F]{6}$/.test(clean)) notFound();
   const { data } = await supabase.from("deposits").select("*, drop_points(name,address,hours,open_24h)").eq("code", clean).maybeSingle();
@@ -23,26 +28,26 @@ export default async function TiketPage({ params }: PageProps<"/tiket/[code]">) 
 
   return (
     <>
-      <PageHead title="Tiket setor" sub={waiting ? "Tunjukkan kode ini ke penjaga drop point." : "Tiket ini sudah selesai."} />
+      <PageHead title={t("Tiket setor", "Deposit ticket")} sub={waiting ? t("Tunjukkan kode ini ke penjaga drop point.", "Show this code to the drop point attendant.") : t("Tiket ini sudah selesai.", "This ticket is finished.")} />
       <div className="split">
         <div className="card ticket">
-          <span className={`tag ${STATUS_TAG[d.status]}`}>{STATUS_LABEL[d.status]}</span>
-          {waiting && <div className="qr" role="img" aria-label={`Kode QR untuk tiket ${d.code}`} dangerouslySetInnerHTML={{ __html: svg }} />}
+          <span className={`tag ${STATUS_TAG[d.status]}`}>{labels(lang).status[d.status]}</span>
+          {waiting && <div className="qr" role="img" aria-label={t(`Kode QR untuk tiket ${d.code}`, `QR code for ticket ${d.code}`)} dangerouslySetInnerHTML={{ __html: svg }} />}
           <div className="code">{d.code}</div>
-          <p className="muted">{waiting ? `Berlaku sampai ${dateTime(d.expires_at)}` : d.verified_at ? `Diproses ${dateTime(d.verified_at)}` : ""}</p>
+          <p className="muted">{waiting ? t(`Berlaku sampai ${dateTime(d.expires_at, lang)}`, `Valid until ${dateTime(d.expires_at, lang)}`) : d.verified_at ? t(`Diproses ${dateTime(d.verified_at, lang)}`, `Processed ${dateTime(d.verified_at, lang)}`) : ""}</p>
         </div>
         <div className="card">
           <dl className="kv">
             <dt>Drop point</dt><dd>{d.drop_points?.name ?? "-"}</dd>
-            <dt>Alamat</dt><dd>{d.drop_points?.address ?? "-"}</dd>
-            <dt>Jam buka</dt><dd>{d.drop_points?.open_24h ? "24 jam" : d.drop_points?.hours || "-"}</dd>
-            <dt>Perkiraan</dt><dd>{liters(Number(d.liters_claimed))}, {d.grade_claimed === "A" ? "sudah disaring" : "masih ada remah"}</dd>
-            {d.liters_verified != null && <><dt>Hasil timbang</dt><dd>{liters(Number(d.liters_verified))}, kelas {d.grade_verified}</dd></>}
-            {d.points != null && <><dt>Poin</dt><dd>+{num(d.points)}</dd></>}
-            {d.reject_reason && <><dt>Alasan ditolak</dt><dd>{d.reject_reason}</dd></>}
-            <dt>Dibuat</dt><dd>{dateTime(d.created_at)}</dd>
+            <dt>{t("Alamat", "Address")}</dt><dd>{d.drop_points?.address ?? "-"}</dd>
+            <dt>{t("Jam buka", "Opening hours")}</dt><dd>{d.drop_points?.open_24h ? t("24 jam", "24 hours") : d.drop_points?.hours || "-"}</dd>
+            <dt>{t("Perkiraan", "Estimate")}</dt><dd>{liters(Number(d.liters_claimed))}, {d.grade_claimed === "A" ? t("sudah disaring", "strained") : t("masih ada remah", "has crumbs")}</dd>
+            {d.liters_verified != null && <><dt>{t("Hasil timbang", "Weighed")}</dt><dd>{liters(Number(d.liters_verified))}, {t("kelas", "grade")} {d.grade_verified}</dd></>}
+            {d.points != null && <><dt>{t("Poin", "Points")}</dt><dd>+{num(d.points)}</dd></>}
+            {d.reject_reason && <><dt>{t("Alasan ditolak", "Reason rejected")}</dt><dd>{d.reject_reason}</dd></>}
+            <dt>{t("Dibuat", "Created")}</dt><dd>{dateTime(d.created_at, lang)}</dd>
           </dl>
-          <div className="row"><Link className="btn sec" href="/app">Ke beranda</Link><Link className="btn sec" href="/setor">Buat tiket lain</Link></div>
+          <div className="row"><Link className="btn sec" href="/app">{t("Ke beranda", "Home")}</Link><Link className="btn sec" href="/setor">{t("Buat tiket lain", "New ticket")}</Link></div>
         </div>
       </div>
     </>

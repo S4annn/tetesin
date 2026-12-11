@@ -6,7 +6,7 @@ Setetes jelantah, jadi poin. Tetesin menghubungkan anak kos yang punya minyak go
 
 | Bagian | Isi |
 | --- | --- |
-| `src/` | Aplikasi Next.js 16 (App Router): landing page 3D, masuk dengan OTP SMS, dan aplikasi per peran |
+| `src/` | Aplikasi Next.js 16 (App Router): landing page 3D, masuk dengan Google atau OTP SMS, tema terang/gelap, Bahasa Indonesia/English, dan aplikasi per peran |
 | `supabase/migrations/` | Skema database, aturan keamanan (RLS), dan semua fungsi bisnis |
 | `supabase/tests/` | Uji aturan bisnis langsung di Postgres |
 | `e2e/` | Uji alur lengkap di browser (Playwright) |
@@ -14,7 +14,7 @@ Setetes jelantah, jadi poin. Tetesin menghubungkan anak kos yang punya minyak go
 
 ## Cara kerja
 
-- **Anak kos** masuk dengan nomor HP, menandai lokasi kos, memilih drop point terdekat, membuat tiket setor (kode `TS-XXXXXX` + QR), lalu mencairkan poin.
+- **Anak kos** masuk dengan akun Google atau nomor HP, menandai lokasi kos, memilih drop point terdekat, membuat tiket setor (kode `TS-XXXXXX` + QR), lalu mencairkan poin.
 - **Mitra** mendaftarkan warungnya. Setelah admin menyetujui, perannya otomatis jadi mitra. Mitra menimbang, memindai QR atau mengetik kode, lalu menerima atau menolak setoran. Mitra dapat bagian poin per liter.
 - **Pengepul** (peran diberikan admin) melihat drop point dari jerigen paling penuh dan mencatat liter yang diangkut.
 - **Admin** menyetujui drop point, membayar pencairan secara manual, mengubah peran, mengoreksi poin, dan mengatur harga.
@@ -31,17 +31,21 @@ Keamanan ada di database, bukan di tampilan:
 
 1. Buat proyek di [supabase.com](https://supabase.com) (region Singapura paling dekat).
 2. Buka **SQL Editor**, tempel isi `supabase/migrations/20261211000000_init.sql`, lalu jalankan. Kalau memakai Supabase CLI: `supabase link` lalu `supabase db push`.
-3. **Authentication > Sign In / Providers > Phone**: aktifkan, pilih penyedia SMS (Twilio, MessageBird, Vonage, atau Textlocal) dan isi kuncinya. Panjang OTP: 6. Tanpa penyedia SMS, kode tidak terkirim dan pengguna tidak bisa masuk.
-4. **Authentication > URL Configuration**: isi Site URL dengan `https://www.tetesin.cv`.
+3. Masuk dengan Google: ikuti bagian [Masuk dengan Google](#masuk-dengan-google) di bawah.
+4. **Authentication > URL Configuration**: isi Site URL dengan `https://www.tetesin.cv`, lalu tambahkan Redirect URLs `https://www.tetesin.cv/auth/callback` dan `http://localhost:3000/auth/callback`.
+   - Masuk dengan nomor HP tidak wajib. Kalau mau dipakai: **Authentication > Sign In / Providers > Phone**, aktifkan, pilih penyedia SMS (Twilio, MessageBird, Vonage, atau Textlocal) dan isi kuncinya, panjang OTP 6. Kalau tidak dipakai, isi `NEXT_PUBLIC_PHONE_LOGIN=off` di Vercel supaya formulir nomor HP disembunyikan.
 5. Jadwalkan kedaluwarsa tiket (Database > Extensions > aktifkan `pg_cron`), lalu jalankan di SQL Editor:
    ```sql
    select cron.schedule('kedaluwarsa-tiket', '*/30 * * * *', 'select public.expire_old_deposits()');
    ```
-6. Jadikan akunmu admin pertama. Masuk dulu ke situs dengan nomor HP-mu, lalu jalankan:
+6. Jadikan akunmu admin pertama. Masuk dulu ke situs, lalu jalankan salah satu (sesuai cara masukmu):
    ```sql
    do $$ begin
      perform set_config('tetesin.bypass', 'on', true);
-     update public.profiles set role = 'admin' where phone = '6281234567890'; -- nomor HP-mu, format 62...
+     -- masuk dengan Google:
+     update public.profiles set role = 'admin' where id = (select id from auth.users where email = 'kamu@gmail.com');
+     -- atau masuk dengan nomor HP (format 62...):
+     -- update public.profiles set role = 'admin' where phone = '6281234567890';
    end $$;
    ```
    Peran memang dikunci, bahkan dari SQL Editor, kecuali dengan baris `set_config` di atas.
@@ -55,6 +59,8 @@ Keamanan ada di database, bukan di tampilan:
    - `SUPABASE_SECRET_KEY` (rahasia, untuk fitur hapus akun)
    - `NEXT_PUBLIC_CONTACT_EMAIL`
    - `NEXT_PUBLIC_SITE_URL` tidak wajib: kalau kosong, situs memakai `https://www.tetesin.cv`.
+   - `NEXT_PUBLIC_PHONE_LOGIN=off` tidak wajib: menyembunyikan masuk dengan nomor HP (misalnya kalau belum ada penyedia SMS).
+   - `NEXT_PUBLIC_GOOGLE_LOGIN=off` tidak wajib: menyembunyikan tombol Google.
 3. Deploy. Setiap push ke `main` akan dideploy ulang otomatis.
 4. Project > Settings > Domains: `tetesin.cv` dan `www.tetesin.cv` (sudah terpasang; `tetesin.cv` dialihkan ke `www`). `vercel.json` memastikan proyek dibangun sebagai Next.js di region Singapura.
 5. Di tempat kamu membeli domain, isi DNS persis seperti yang ditampilkan Vercel. Biasanya:
@@ -66,12 +72,29 @@ Keamanan ada di database, bukan di tampilan:
 
 Kalau kunci Supabase belum diisi, situs tetap bisa dideploy: landing page tampil dengan harga contoh, dan halaman masuk menjelaskan bahwa server belum tersambung. Setelah kunci diisi, klik Redeploy di Vercel.
 
+### Masuk dengan Google
+
+Tombol "Masuk dengan Google" memakai Supabase Auth. Akun Google dan akun nomor HP adalah dua akun terpisah, walaupun milik orang yang sama.
+
+1. Supabase > **Authentication > Sign In / Providers > Google**: aktifkan, lalu salin **Callback URL** yang tampil (bentuknya `https://<ref-proyek>.supabase.co/auth/v1/callback`). Biarkan halaman ini terbuka.
+2. [Google Cloud Console](https://console.cloud.google.com): buat atau pilih proyek.
+   - **APIs & Services > OAuth consent screen** (di konsol baru: **Google Auth Platform**): isi nama aplikasi Tetesin, email dukungan, dan domain `tetesin.cv`. Scope cukup `email`, `profile`, `openid`.
+   - **Clients** (atau **Credentials > Create credentials > OAuth client ID**): tipe **Web application**.
+     - Authorized JavaScript origins: `https://www.tetesin.cv` dan `http://localhost:3000`
+     - Authorized redirect URIs: Callback URL dari Supabase di langkah 1
+   - Simpan, lalu salin Client ID dan Client Secret.
+3. Kembali ke Supabase, tempel Client ID dan Client Secret di pengaturan Google, lalu Save.
+4. Pastikan Redirect URLs di **Authentication > URL Configuration** sudah berisi `https://www.tetesin.cv/auth/callback` (langkah Supabase nomor 4).
+5. Selama aplikasi di Google masih berstatus **Testing**, hanya email yang didaftarkan sebagai test user yang bisa masuk. Klik **Publish app** di layar consent kalau sudah siap dipakai umum.
+
+Alurnya: tombol mengarah ke Google, Google kembali ke Supabase, lalu Supabase mengarahkan ke `/auth/callback` di situs ini. Pengguna baru diminta mengisi nama panggilan (diisi otomatis dari nama Google).
+
 ### 3. Sebelum dibuka untuk umum
 
 - Halaman `/privasi` dan `/syarat` masih **draf**. Minta ahli hukum meninjaunya (UU 27/2022 tentang Pelindungan Data Pribadi).
 - Pencairan poin dibayar manual oleh admin. Kalau volume besar dan ingin otomatis lewat penyedia pembayaran, cek dulu aturan Bank Indonesia soal uang elektronik dan program loyalitas.
 - Ubin peta memakai server OpenStreetMap, yang punya [batas pemakaian](https://operations.osmfoundation.org/policies/tiles/). Untuk ribuan pengguna aktif, pakai penyedia ubin berbayar (MapTiler, Stadia, dan sejenisnya) dengan mengganti URL di `src/components/map/LeafletMap.tsx`.
-- Atur batas kirim SMS di Supabase (Authentication > Rate Limits) supaya biaya SMS tidak bisa disalahgunakan.
+- Kalau masuk dengan nomor HP dipakai, atur batas kirim SMS di Supabase (Authentication > Rate Limits) supaya biaya SMS tidak bisa disalahgunakan.
 
 ## Pengembangan lokal
 

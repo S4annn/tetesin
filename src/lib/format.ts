@@ -1,4 +1,5 @@
-import type { Settings, Grade, Role, DepositStatus, PayoutStatus, PayoutMethod } from "./types";
+import type { Settings, Grade, Role, DepositStatus, DropPointStatus, PayoutStatus, PayoutMethod } from "./types";
+import type { Lang } from "./i18n";
 
 const nf = new Intl.NumberFormat("id-ID");
 export const num = (n: number, digits = 0) =>
@@ -31,29 +32,87 @@ export function normalizePhone(input: string): string | null {
 export const displayPhone = (e164: string | null) =>
   e164 ? e164.replace(/^\+?62/, "0") : "";
 
-export const date = (iso: string) =>
-  new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" }).format(new Date(iso));
-export const dateTime = (iso: string) =>
-  new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).format(new Date(iso));
+const LOCALE: Record<Lang, string> = { id: "id-ID", en: "en-GB" };
+export const date = (iso: string, lang: Lang = "id") =>
+  new Intl.DateTimeFormat(LOCALE[lang], { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" }).format(new Date(iso));
+export const dateTime = (iso: string, lang: Lang = "id") =>
+  new Intl.DateTimeFormat(LOCALE[lang], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).format(new Date(iso));
 
-export const ROLE_LABEL: Record<Role, string> = { kos: "Anak kos", mitra: "Mitra drop point", pengepul: "Pengepul", admin: "Admin" };
-export const STATUS_LABEL: Record<DepositStatus, string> = { menunggu: "Menunggu", diterima: "Diterima", ditolak: "Ditolak", kedaluwarsa: "Kedaluwarsa" };
-export const STATUS_TAG: Record<DepositStatus, string> = { menunggu: "wait", diterima: "ok", ditolak: "red", kedaluwarsa: "red" };
-export const PAYOUT_LABEL: Record<PayoutStatus, string> = { diajukan: "Diproses", dibayar: "Dibayar", ditolak: "Ditolak" };
-export const METHOD_LABEL: Record<PayoutMethod, string> = { ewallet: "Saldo e-wallet", pulsa: "Pulsa", voucher: "Voucher warung" };
-export const LEDGER_LABEL: Record<string, string> = {
-  setoran: "Setoran diterima",
-  bagian_mitra: "Bagian mitra",
-  pencairan: "Pencairan",
-  pencairan_batal: "Pencairan dibatalkan",
-  koreksi_admin: "Koreksi admin",
+type Labels = {
+  role: Record<Role, string>;
+  status: Record<DepositStatus, string>;
+  payout: Record<PayoutStatus, string>;
+  method: Record<PayoutMethod, string>;
+  ledger: Record<string, string>;
+  dropPoint: Record<DropPointStatus, string>;
 };
 
-// Pesan error dari fungsi database sudah berbahasa Indonesia; selain itu pakai pesan umum.
-export function errorMessage(e: unknown): string {
+const LABELS: Record<Lang, Labels> = {
+  id: {
+    role: { kos: "Anak kos", mitra: "Mitra drop point", pengepul: "Pengepul", admin: "Admin" },
+    status: { menunggu: "Menunggu", diterima: "Diterima", ditolak: "Ditolak", kedaluwarsa: "Kedaluwarsa" },
+    payout: { diajukan: "Diproses", dibayar: "Dibayar", ditolak: "Ditolak" },
+    method: { ewallet: "Saldo e-wallet", pulsa: "Pulsa", voucher: "Voucher warung" },
+    ledger: { setoran: "Setoran diterima", bagian_mitra: "Bagian mitra", pencairan: "Pencairan", pencairan_batal: "Pencairan dibatalkan", koreksi_admin: "Koreksi admin" },
+    dropPoint: { menunggu: "Menunggu tinjauan", aktif: "Aktif", nonaktif: "Nonaktif" },
+  },
+  en: {
+    role: { kos: "Resident", mitra: "Drop point partner", pengepul: "Collector", admin: "Admin" },
+    status: { menunggu: "Waiting", diterima: "Accepted", ditolak: "Rejected", kedaluwarsa: "Expired" },
+    payout: { diajukan: "Processing", dibayar: "Paid", ditolak: "Rejected" },
+    method: { ewallet: "E-wallet balance", pulsa: "Phone credit", voucher: "Shop voucher" },
+    ledger: { setoran: "Deposit accepted", bagian_mitra: "Partner share", pencairan: "Cash-out", pencairan_batal: "Cash-out cancelled", koreksi_admin: "Admin correction" },
+    dropPoint: { menunggu: "Awaiting review", aktif: "Active", nonaktif: "Inactive" },
+  },
+};
+export const labels = (lang: Lang = "id") => LABELS[lang];
+
+// Nama lama tetap ada untuk kode yang belum memakai pilihan bahasa.
+export const ROLE_LABEL = LABELS.id.role;
+export const STATUS_LABEL = LABELS.id.status;
+export const STATUS_TAG: Record<DepositStatus, string> = { menunggu: "wait", diterima: "ok", ditolak: "red", kedaluwarsa: "red" };
+export const PAYOUT_LABEL = LABELS.id.payout;
+export const METHOD_LABEL = LABELS.id.method;
+export const LEDGER_LABEL = LABELS.id.ledger;
+
+// Pesan dari fungsi database berbahasa Indonesia. Untuk tampilan bahasa Inggris, pesan yang dikenal diterjemahkan.
+const DB_EN: [RegExp, (m: RegExpMatchArray) => string][] = [
+  [/^Batas harian (.+) liter terlewati/, (m) => `Daily limit of ${m[1]} litres reached`],
+  [/^Drop point tidak ditemukan/, () => "Drop point not found"],
+  [/^Drop point tidak tersedia/, () => "Drop point not available"],
+  [/^Hanya pengepul yang bisa mencatat penjemputan/, () => "Only collectors can record pickups"],
+  [/^Harus masuk dulu/, () => "Please sign in first"],
+  [/^Hasil timbang harus antara 0,1 dan 50 liter/, () => "Weighed amount must be between 0.1 and 50 litres"],
+  [/^Isi nomor tujuan/, () => "Fill in the destination number"],
+  [/^Jerigen penuh\. Sisa muatan (.+) liter/, (m) => `Jerrycan is full. Space left: ${m[1]} litres`],
+  [/^Jumlah liter harus antara 0,1 dan 20/, () => "Amount must be between 0.1 and 20 litres"],
+  [/^Khusus admin/, () => "Admins only"],
+  [/^Kode setoran sudah kedaluwarsa/, () => "This deposit code has expired"],
+  [/^Kode setoran tidak ditemukan/, () => "Deposit code not found"],
+  [/^Liter diangkut harus antara 0 dan isi jerigen \((.+) L\)/, (m) => `Litres picked up must be between 0 and the jerrycan's fill (${m[1]} L)`],
+  [/^Masih ada (.+) setoran menunggu/, (m) => `You still have ${m[1]} waiting deposits. Finish them before making a new one`],
+  [/^Masih ada pencairan yang diproses/, () => "A cash-out is still being processed"],
+  [/^Minimal pencairan (.+) poin/, (m) => `Minimum cash-out is ${m[1]} points`],
+  [/^Pencairan sudah (.+)/, (m) => `This cash-out is already ${m[1]}`],
+  [/^Pencairan tidak ditemukan/, () => "Cash-out not found"],
+  [/^Pengguna tidak ditemukan/, () => "User not found"],
+  [/^Peran dan nomor HP tidak bisa diubah dari sini/, () => "Role and phone number can't be changed here"],
+  [/^Saldo poin tidak cukup \(saldo (.+)\)/, (m) => `Not enough points (balance ${m[1]})`],
+  [/^Setoran ini bukan untuk drop point kamu/, () => "This deposit isn't for your drop point"],
+  [/^Setoran ini sudah (.+)/, (m) => `This deposit is already ${m[1]}`],
+  [/^Status, isi jerigen, dan pemilik hanya bisa diubah lewat proses resmi/, () => "Status, fill level and owner can only change through the official process"],
+  [/^Tidak bisa memverifikasi setoran sendiri/, () => "You can't verify your own deposit"],
+  [/^Tidak bisa setor ke drop point milik sendiri/, () => "You can't deposit at your own drop point"],
+  [/^Tulis alasan penolakan/, () => "Write the reason for rejecting"],
+  [/^Tulis catatan koreksi/, () => "Write a note for the correction"],
+];
+
+export function errorMessage(e: unknown, lang: Lang = "id"): string {
   const m = (e as { message?: string } | null)?.message ?? "";
-  if (!m) return "Terjadi kesalahan. Coba lagi.";
-  if (/permission denied|row-level security/i.test(m)) return "Kamu tidak punya akses untuk tindakan ini.";
-  if (/Failed to fetch|NetworkError|fetch failed/i.test(m)) return "Tidak tersambung ke server. Periksa koneksi internet.";
+  const en = lang === "en";
+  if (!m) return en ? "Something went wrong. Please try again." : "Terjadi kesalahan. Coba lagi.";
+  if (/permission denied|row-level security/i.test(m)) return en ? "You don't have access to do this." : "Kamu tidak punya akses untuk tindakan ini.";
+  if (/Failed to fetch|NetworkError|fetch failed/i.test(m)) return en ? "Can't reach the server. Check your internet connection." : "Tidak tersambung ke server. Periksa koneksi internet.";
+  if (en) for (const [re, f] of DB_EN) { const x = m.match(re); if (x) return f(x); }
   return m;
 }
