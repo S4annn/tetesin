@@ -17,6 +17,12 @@ export default function HeroScene() {
     (async () => {
       const cv = cvRef.current;
       if (!cv) return;
+      // Perangkat hemat data atau berspesifikasi rendah tidak memuat 3D; latar gradasi dan ilustrasi SVG tetap tampil.
+      const nav = navigator as Navigator & { connection?: { saveData?: boolean }; deviceMemory?: number };
+      if (nav.connection?.saveData || (nav.deviceMemory ?? 8) <= 2 || (nav.hardwareConcurrency ?? 8) <= 2) {
+        setLoading(false);
+        return;
+      }
       let T: typeof import("three");
       let R: import("three").WebGLRenderer;
       try {
@@ -249,7 +255,7 @@ export default function HeroScene() {
   return (
     <>
       <canvas id="three" ref={cvRef} aria-hidden="true" />
-      {loading && <p className="load3d">{t("Memuat ilustrasi 3D...", "Loading 3D illustration...")}</p>}
+      {loading && <div className="load3d" role="status"><span className="sr">{t("Memuat ilustrasi", "Loading illustration")}</span><i /><i /><i /></div>}
     </>
   );
 }

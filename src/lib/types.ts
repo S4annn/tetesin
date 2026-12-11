@@ -28,6 +28,7 @@ export interface Settings {
   min_payout_points: number;
   pickup_tolerance_pct?: number;
   payout_hold_days?: number;
+  updated_at?: string;
 }
 
 export interface DropPoint {

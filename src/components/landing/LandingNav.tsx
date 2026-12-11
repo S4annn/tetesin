@@ -9,6 +9,7 @@ const LINKS = [
   ["#cara", "Cara kerja", "How it works"],
   ["#fitur", "Fitur", "Features"],
   ["#peran", "Untuk siapa", "Who it's for"],
+  ["#mitra", "Jadi mitra", "Partners"],
   ["#tanya", "Tanya jawab", "FAQ"],
 ] as const;
 

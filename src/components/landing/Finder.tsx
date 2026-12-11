@@ -32,7 +32,7 @@ export default function Finder({ settings, live, loggedIn }: { settings: Setting
             <option value="A">{t("Sudah disaring", "Strained")}</option><option value="B">{t("Masih ada remah", "Has crumbs")}</option>
           </select></div>
         <div className="ff"><label htmlFor="fOut">{t("Perkiraan poin", "Estimated points")}</label>
-          <output id="fOut" htmlFor="fBotol fSize fGrade" className="fout">{num(pts)} {t("poin", "points")}</output></div>
+          <output id="fOut" htmlFor="fBotol fSize fGrade" className="fout">{num(pts)} {t("poin", "points")}<small>≈ {rupiah(pts * settings.rupiah_per_point)}</small></output></div>
         <button className="go" type="submit" aria-label={t("Cari drop point terdekat di peta", "Find the nearest drop point on the map")}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3a7.5 7.5 0 0 1 5.96 12.06l4.24 4.24-1.4 1.4-4.24-4.24A7.5 7.5 0 1 1 10.5 3zm0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z" /></svg>
           <span className="gl">{t("Cari drop point di peta", "Find drop points on the map")}</span>

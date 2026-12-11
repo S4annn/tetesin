@@ -2,7 +2,7 @@
 import { useEffect } from "react";
 
 // Bagian halaman muncul bertahap saat masuk layar, supaya halaman panjang terbaca per langkah.
-const SEL = "#pLanding .band h2, #pLanding .band .wrap > p, #pLanding .problem > *, .jr .card, .feat > *, .roles3 .card, .money > div, .faq details, .cta";
+const SEL = "#pLanding .band h2, #pLanding .band .wrap > p, #pLanding .problem > *, .jr .card, .feat > *, .roles3 .card, .money > div, .faq details, .cta, .stats, .mitra > *, .dest";
 
 export default function Reveal() {
   useEffect(() => {
