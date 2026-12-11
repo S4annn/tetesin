@@ -354,7 +354,7 @@ dialog::backdrop{background:rgb(18 48 47/.45)}
 <div class="mini am"><div>Saldo poin</div><b class="n">980</b><div>Level: Rajin setor</div></div>
 <div class="mini"><b>Botol di dapur</b><div class="meter"><i style="width:57%"></i></div><span class="muted">0,85 L dari 1,5 L</span></div>
 <div class="mini"><b>Drop point terdekat</b><br><span class="muted">Warung contoh, 180 m</span><div class="meter"><i style="width:30%"></i></div></div>
-<div class="mini"><b>MJ-4881</b> <span class="tag wait">Menunggu</span><br><span class="muted">1,5 L di laundry contoh</span></div>
+<div class="mini"><b>TS-4881</b> <span class="tag wait">Menunggu</span><br><span class="muted">1,5 L di laundry contoh</span></div>
 <p class="muted" style="text-align:center;margin:6px 0 0">Tampilan contoh</p>
 </div></div>
 <div>
@@ -630,9 +630,9 @@ const KEY="mj_state_v4";
 const EMPTY=()=>({demo:false,pts:0,botol:0,dps:[],hist:[],used:[],picks:[],notif:[],cfg:{price:7000,share:70}});
 const DEMO=()=>{const t=today();return{demo:true,pts:980,botol:0.85,cfg:{price:7000,share:70},used:[],
 dps:[{id:1,n:"Warung contoh A",a:"Gang kos 1",h:"07.00-21.00",cap:20,fill:15.5,tot:64,x:250,y:150},{id:2,n:"Laundry contoh B",a:"Dekat gerbang kampus",h:"24 jam",cap:20,fill:6,tot:31,x:470,y:300},{id:3,n:"Kantin contoh C",a:"Kantin fakultas",h:"08.00-16.00",cap:30,fill:27,tot:88,x:610,y:390},{id:4,n:"Pos satpam contoh D",a:"Asrama putri",h:"24 jam",cap:20,fill:2.5,tot:12,x:690,y:120},{id:5,n:"Toko contoh E",a:"Gang kos 3",h:"06.00-22.00",cap:20,fill:9,tot:40,x:150,y:400}],
-hist:[{c:"MJ-3817",d:"2026-11-20",dp:1,l:1,g:"A",s:"ok",p:490},{c:"MJ-4593",d:"2026-12-03",dp:3,l:1,g:"A",s:"ok",p:490},{c:"MJ-4881",d:t,dp:2,l:1.5,g:"B",s:"wait"}],
+hist:[{c:"TS-3817",d:"2026-11-20",dp:1,l:1,g:"A",s:"ok",p:490},{c:"TS-4593",d:"2026-12-03",dp:3,l:1,g:"A",s:"ok",p:490},{c:"TS-4881",d:t,dp:2,l:1.5,g:"B",s:"wait"}],
 picks:[{d:"2026-12-05",dp:1,l:18,v:126000}],
-notif:[{t:"Kantin contoh C hampir penuh",d:t,n:true},{t:"MJ-4593 diverifikasi, +490 poin",d:"2026-12-03",n:false}]}};
+notif:[{t:"Kantin contoh C hampir penuh",d:t,n:true},{t:"TS-4593 diverifikasi, +490 poin",d:"2026-12-03",n:false}]}};
 const RW=[{n:"Saldo e-wallet Rp 10.000",p:1000,k:"E"},{n:"Voucher warung mitra Rp 5.000",p:500,k:"V"},{n:"Pulsa Rp 20.000",p:2000,k:"P"}];
 const LV=[[0,"Pemula"],[2,"Rajin setor"],[10,"Penjaga saluran"],[25,"Pahlawan biodiesel"]];
 const ROLE={kos:"Anak kos",mitra:"Mitra drop point",pengepul:"Pengepul"};
@@ -855,7 +855,7 @@ function qr(code){
   return `<g fill="#12302f">${o}${fd(0,0)}${fd(14,0)}${fd(0,14)}</g>`;
 }
 function makeTicket(){
-  const d=dpBy(sel);let code;do{code="MJ-"+(1000+Math.floor(Math.random()*9000))}while(st.hist.some(h=>h.c===code));
+  const d=dpBy(sel);let code;do{code="TS-"+(1000+Math.floor(Math.random()*9000))}while(st.hist.some(h=>h.c===code));
   st.hist.push({c:code,d:today(),dp:d.id,l:liters,g:grade,s:"wait"});
   if(fromBottle){st.botol=Math.max(0,r2(st.botol-liters));fromBottle=false}
   notify(`Kode ${code} dibuat untuk ${d.n}`);save();
