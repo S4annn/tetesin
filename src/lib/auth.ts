@@ -39,3 +39,9 @@ export function nameFromMeta(meta: Record<string, unknown> | null | undefined) {
   const m = meta ?? {};
   return String(m.full_name ?? m.name ?? "").trim().replace(/\s+/g, " ").slice(0, 40);
 }
+
+// Ringkasan antrean admin, sekali per request: dipakai menu samping (badge) dan halaman admin.
+export const adminOverview = cache(async () => {
+  const { supabase } = await getSession();
+  return supabase.rpc("admin_overview");
+});

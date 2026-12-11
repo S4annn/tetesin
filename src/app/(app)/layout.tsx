@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getSession } from "@/lib/auth";
+import { adminOverview, getSession } from "@/lib/auth";
 import { labels } from "@/lib/format";
 import { SideNav, TabBar } from "@/components/app/AppNav";
 import Prefs from "@/components/prefs/Prefs";
@@ -10,13 +10,13 @@ import NameGate from "@/components/app/NameGate";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   if (!hasSupabaseEnv()) redirect("/masuk");
-  const [{ supabase, user, profile }, { lang, t }] = await Promise.all([getSession(), getT()]);
+  const [{ user, profile }, { lang, t }] = await Promise.all([getSession(), getT()]);
   if (!user) redirect("/masuk");
   if (!profile) redirect("/masuk?error=profil");
   // Admin melihat jumlah antrean yang menunggu di menu. Gagal diam-diam kalau database belum diperbarui.
   let pending = 0;
   if (profile.role === "admin") {
-    const { data } = await supabase.rpc("admin_overview");
+    const { data } = await adminOverview();
     const o = data as Record<string, number> | null;
     if (o) pending = Number(o.drop_points_pending) + Number(o.payouts_pending) + Number(o.roles_pending) + Number(o.deposits_overdue);
   }

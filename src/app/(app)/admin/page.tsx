@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import PageHead from "@/components/app/PageHead";
 import { SettingsForm, RoleSelect, AdjustForm, Decision, ExpireButton } from "./AdminForms";
-import { requireProfile } from "@/lib/auth";
+import { adminOverview, requireProfile } from "@/lib/auth";
+import AdminTabs from "./AdminTabs";
 import { getT } from "@/lib/i18n.server";
 import { loadSettings } from "@/lib/settings.server";
 import { date, dateTime, displayPhone, DP_TAG, labels, liters, missingFn, num, rupiah, STATUS_TAG } from "@/lib/format";
@@ -33,7 +34,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const sp = await searchParams;
   const { lang, t } = await getT();
   const tab: TabKey = TABS.some(([k]) => k === sp.tab) ? (sp.tab as TabKey) : "ringkasan";
-  const ov = await supabase.rpc("admin_overview");
+  const ov = await adminOverview();
   const needsMigration = Boolean(ov.error && missingFn(ov.error));
   const o = (ov.error ? null : ov.data) as AdminOverview | null;
   const P: I = { lang, t, status: str(sp.status), q: str(sp.q) };
@@ -47,24 +48,17 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
             "The admin queues need a database update. Run 20261211010000_admin.sql in Supabase > SQL Editor, then reload this page.")}
         </div>
       )}
-      <nav className="atabs" aria-label={t("Bagian admin", "Admin sections")}>
-        {TABS.map(([k, id, en, count]) => {
-          const n = count && o ? Number(o[count]) : 0;
-          return (
-            <Link key={k} className={tab === k ? "on" : ""} href={`/admin?tab=${k}`} aria-current={tab === k ? "page" : undefined}>
-              {t(id, en)}{n > 0 && <span className="badge">{n}</span>}
-            </Link>
-          );
-        })}
-      </nav>
-      {tab === "ringkasan" && <Overview o={o} {...P} />}
-      {tab === "mitra" && <DropQueue supabase={supabase} {...P} />}
-      {tab === "cair" && <PayoutQueue supabase={supabase} {...P} />}
-      {tab === "pengepul" && <RoleQueue supabase={supabase} {...P} />}
-      {tab === "setoran" && <DepositQueue supabase={supabase} {...P} />}
-      {tab === "pengguna" && <UserTab supabase={supabase} role={str(sp.role)} {...P} />}
-      {tab === "harga" && <SettingsForm initial={(await loadSettings({ fresh: true })).settings} />}
-      {tab === "riwayat" && <LogTab supabase={supabase} {...P} />}
+      <AdminTabs active={tab} label={t("Bagian admin", "Admin sections")}
+        tabs={TABS.map(([k, id, en, count]) => ({ k, label: t(id, en), n: count && o ? Number(o[count]) : 0, href: `/admin?tab=${k}` }))}>
+        {tab === "ringkasan" && <Overview o={o} {...P} />}
+        {tab === "mitra" && <DropQueue supabase={supabase} {...P} />}
+        {tab === "cair" && <PayoutQueue supabase={supabase} {...P} />}
+        {tab === "pengepul" && <RoleQueue supabase={supabase} {...P} />}
+        {tab === "setoran" && <DepositQueue supabase={supabase} {...P} />}
+        {tab === "pengguna" && <UserTab supabase={supabase} role={str(sp.role)} {...P} />}
+        {tab === "harga" && <SettingsForm initial={(await loadSettings({ fresh: true })).settings} />}
+        {tab === "riwayat" && <LogTab supabase={supabase} {...P} />}
+      </AdminTabs>
     </>
   );
 }
