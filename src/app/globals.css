@@ -521,3 +521,10 @@ html[data-theme=dark] .ask::before{background:radial-gradient(circle,rgb(37 211 
 /* ===== Admin: kerangka saat pindah tab ===== */
 .askel{display:grid;gap:14px}
 .sk-row{height:42px;width:min(520px,100%);border-radius:999px}
+.addDp>summary{cursor:pointer;list-style:none;display:grid;gap:2px;font:800 17px var(--ff)}
+.addDp>summary::-webkit-details-marker{display:none}
+.addDp>summary::before{content:"+";float:left;width:30px;height:30px;margin-right:12px;border-radius:10px;display:grid;place-items:center;background:var(--amber);color:#2a1600;font:800 20px/1 var(--ff)}
+.addDp[open]>summary::before{content:"−"}
+.addDp>summary .muted{font:500 14px var(--ff)}
+.addDp[open]>summary{margin-bottom:16px}
+.addDp .split .card{box-shadow:none;border:0;padding:0;background:none}

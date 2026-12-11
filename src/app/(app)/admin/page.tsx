@@ -4,6 +4,7 @@ import PageHead from "@/components/app/PageHead";
 import { SettingsForm, RoleSelect, AdjustForm, Decision, ExpireButton } from "./AdminForms";
 import { adminOverview, requireProfile } from "@/lib/auth";
 import AdminTabs from "./AdminTabs";
+import DropPointForm from "../mitra/daftar/DropPointForm";
 import { getT } from "@/lib/i18n.server";
 import { loadSettings } from "@/lib/settings.server";
 import { date, dateTime, displayPhone, DP_TAG, labels, liters, missingFn, num, rupiah, STATUS_TAG } from "@/lib/format";
@@ -156,6 +157,10 @@ async function DropQueue({ supabase, lang, t, status, q }: { supabase: SB } & I)
   const L = labels(lang);
   return (
     <div className="stack">
+      <details className="card addDp">
+        <summary>{t("Tambah drop point", "Add a drop point")}<span className="muted">{t("Langsung aktif dan tampil di peta, tanpa antrean.", "Goes live on the map at once, no review needed.")}</span></summary>
+        <DropPointForm start={null} admin />
+      </details>
       <Filters tab="mitra" status={st} q={q} t={t} search={t("Nama atau alamat", "Name or address")}
         options={[["menunggu", t("Menunggu", "Waiting")], ["aktif", t("Aktif", "Active")], ["ditolak", t("Ditolak", "Rejected")], ["nonaktif", t("Nonaktif", "Inactive")], ["semua", t("Semua", "All")]]} />
       {error ? <LoadErr t={t} /> : !list.length ? <Empty title={t("Tidak ada drop point di sini", "No drop points here")} sub={t("Pengajuan baru dari calon mitra muncul di Menunggu.", "New partner submissions show up under Waiting.")} /> : list.map((d) => (

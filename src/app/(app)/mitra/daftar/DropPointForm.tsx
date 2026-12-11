@@ -3,14 +3,15 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Map } from "@/components/map";
 import { createClient } from "@/lib/supabase/client";
-import { errorMessage } from "@/lib/format";
+import { errorMessage, missingFn } from "@/lib/format";
 import { useLang } from "@/components/prefs/LangProvider";
 import { geoMessage, locateDevice, type GeoFail } from "@/lib/geo";
 
 type Pt = { lat: number; lng: number };
 const FALLBACK = { lat: -6.1754, lng: 106.8272 };
 
-export default function DropPointForm({ start }: { start: Pt | null }) {
+// admin: drop point langsung aktif (tanpa antrean), dipakai admin untuk mengisi drop point pertama.
+export default function DropPointForm({ start, admin = false }: { start: Pt | null; admin?: boolean }) {
   const router = useRouter();
   const { lang, t } = useLang();
   const [f, setF] = useState({ name: "", address: "", hours: "", open24: false, cap: "20" });
@@ -39,12 +40,20 @@ export default function DropPointForm({ start }: { start: Pt | null }) {
     if (!Number.isFinite(cap) || cap < 5 || cap > 1000) return setErr(t("Kapasitas antara 5 dan 1000 liter.", "Capacity must be between 5 and 1000 litres."));
     if (!pt) return setErr(t("Tandai lokasi di peta.", "Mark the location on the map."));
     setBusy(true); setErr("");
-    const { error } = await createClient().from("drop_points").insert({
+    const sb = createClient();
+    const { data, error } = await sb.from("drop_points").insert({
       name: f.name.trim(), address: f.address.trim(), hours: f.open24 ? "" : f.hours.trim(), open_24h: f.open24, capacity_liters: cap, lat: pt.lat, lng: pt.lng,
-    });
+    }).select("id").single();
+    if (error) { setBusy(false); return setErr(errorMessage(error, lang)); }
+    if (admin) {
+      let r = await sb.rpc("set_drop_point_status", { p_id: (data as { id: string }).id, p_status: "aktif", p_note: t("Ditambahkan admin", "Added by an admin") });
+      if (r.error && missingFn(r.error)) r = await sb.rpc("set_drop_point_status", { p_id: (data as { id: string }).id, p_status: "aktif" });
+      if (r.error) { setBusy(false); return setErr(t("Drop point tersimpan tapi belum aktif. Setujui dari daftar di bawah. ", "The drop point was saved but isn't active yet. Approve it from the list below. ") + errorMessage(r.error, lang)); }
+    }
     setBusy(false);
-    if (error) return setErr(errorMessage(error, lang));
-    setOk(t("Pengajuan terkirim. Admin akan meninjau, lalu drop point tampil di peta.", "Submitted. An admin will review it, then the drop point appears on the map."));
+    setOk(admin
+      ? t("Drop point aktif dan sudah tampil di peta.", "The drop point is active and on the map now.")
+      : t("Pengajuan terkirim. Admin akan meninjau, lalu drop point tampil di peta.", "Submitted. An admin will review it, then the drop point appears on the map."));
     setF({ name: "", address: "", hours: "", open24: false, cap: "20" }); setPt(null); router.refresh();
   }
 
@@ -62,7 +71,7 @@ export default function DropPointForm({ start }: { start: Pt | null }) {
         <input id="dc" type="number" inputMode="numeric" min={5} max={1000} value={f.cap} onChange={set("cap")} />
         {err && <div className="err" role="alert">{err}</div>}
         {ok && <div className="okmsg" role="status" style={{ marginTop: 12 }}>{ok}</div>}
-        <div className="row"><button className="btn" type="submit" disabled={busy}>{busy ? t("Mengirim...", "Sending...") : t("Ajukan drop point", "Submit drop point")}</button></div>
+        <div className="row"><button className="btn" type="submit" disabled={busy}>{busy ? t("Mengirim...", "Sending...") : admin ? t("Tambah dan aktifkan", "Add and activate") : t("Ajukan drop point", "Submit drop point")}</button></div>
       </div>
       <div className="stack">
         <Map center={center} pins={pt ? [{ id: "pick", ...pt, label: t("Lokasi drop point", "Drop point location"), kind: "pick" }] : []} onPick={(lat, lng) => setPt({ lat, lng })} label={t("Pilih lokasi drop point", "Choose the drop point location")} />

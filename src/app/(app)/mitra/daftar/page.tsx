@@ -19,7 +19,7 @@ export default async function DaftarMitraPage() {
   const kos = profile.kos_lat != null && profile.kos_lng != null ? { lat: profile.kos_lat, lng: profile.kos_lng } : null;
   return (
     <>
-      <PageHead title={t("Daftarkan drop point", "Register a drop point")} sub={t("Warung, laundry, kantin, atau pos satpam dengan sedikit tempat untuk jerigen.", "A shop, laundry, canteen or security post with a little room for a jerrycan.")} />
+      <PageHead title={t("Daftarkan drop point", "Register a drop point")} sub={t("Warung, bank sampah, masjid, pos RT, atau laundry dengan sedikit tempat untuk jerigen.", "A shop, waste bank, mosque, neighbourhood post or laundry with a little room for a jerrycan.")} />
       {mine.length > 0 && (
         <div className="card" style={{ marginBottom: 18 }}>
           <h2 style={{ fontSize: 22 }}>{t("Pengajuanmu", "Your submissions")}</h2>

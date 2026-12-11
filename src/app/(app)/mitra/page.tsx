@@ -16,12 +16,17 @@ export default async function MitraPage({ searchParams }: PageProps<"/mitra">) {
   const sp = await searchParams;
   const { lang, t } = await getT();
   const kode = typeof sp.kode === "string" ? sp.kode : "";
-  const { supabase, user } = await requireProfile("/mitra", ["mitra"]);
+  const { supabase, user, profile } = await requireProfile("/mitra", ["mitra"]);
   // Dua kueri sekaligus: drop point milik sendiri, dan tiket menunggu untuk drop point itu.
+  // Admin memverifikasi untuk semua drop point aktif, termasuk yang ditambahkan admin tanpa pemilik.
+  const admin = profile.role === "admin";
+  let dq = supabase.from("drop_points").select("*");
+  dq = admin ? dq.eq("status", "aktif") : dq.eq("owner_id", user.id);
+  let pq = supabase.from("deposits").select("*, drop_points!inner(owner_id)").eq("status", "menunggu");
+  if (!admin) pq = pq.eq("drop_points.owner_id", user.id);
   const [{ data: dps }, { data: pend, error }] = await Promise.all([
-    supabase.from("drop_points").select("*").eq("owner_id", user.id),
-    supabase.from("deposits").select("*, drop_points!inner(owner_id)").eq("drop_points.owner_id", user.id).eq("status", "menunggu")
-      .gt("expires_at", new Date().toISOString()).order("created_at", { ascending: true }).limit(50),
+    dq,
+    pq.gt("expires_at", new Date().toISOString()).order("created_at", { ascending: true }).limit(50),
   ]);
   const mine = (dps ?? []) as DropPoint[];
   const pending = (pend ?? []) as Deposit[];
