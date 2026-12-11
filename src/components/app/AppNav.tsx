@@ -38,14 +38,14 @@ function useNavPath() {
 
 const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
 
-export function SideNav({ role }: { role: Role }) {
+export function SideNav({ role, badge = 0 }: { role: Role; badge?: number }) {
   const { path, go, pending } = useNavPath();
   const { t } = useLang();
   return (
     <nav aria-label={t("Menu aplikasi", "App menu")}>
       {visible(role).map((i) => {
         const on = path === i.href || (i.href !== "/app" && path.startsWith(i.href + "/") && !(i.href === "/mitra" && path.startsWith("/mitra/daftar")));
-        return <Link key={i.href} className={`nv${on ? " on" : ""}${pending === i.href ? " go" : ""}`} href={i.href} onClick={go(i.href)} aria-current={on ? "page" : undefined}><Icon d={i.icon} />{t(i.label, i.en)}</Link>;
+        return <Link key={i.href} className={`nv${on ? " on" : ""}${pending === i.href ? " go" : ""}`} href={i.href} onClick={go(i.href)} aria-current={on ? "page" : undefined}><Icon d={i.icon} />{t(i.label, i.en)}{i.href === "/admin" && badge > 0 && <span className="badge" aria-label={t(`${badge} menunggu`, `${badge} waiting`)}>{badge}</span>}</Link>;
       })}
       {role === "kos" && (
         <Link className={`nv${path === "/mitra/daftar" ? " on" : ""}${pending === "/mitra/daftar" ? " go" : ""}`} href="/mitra/daftar" onClick={go("/mitra/daftar")}><Icon d="M3 9l2-5h14l2 5zM4 10h16v10h-6v-6h-4v6H4z" />{t("Jadi mitra", "Become a partner")}</Link>

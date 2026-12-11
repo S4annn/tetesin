@@ -16,8 +16,8 @@ Setetes jelantah, jadi poin. Tetesin menghubungkan anak kos yang punya minyak go
 
 - **Anak kos** masuk dengan akun Google atau nomor HP, menandai lokasi kos, memilih drop point terdekat, membuat tiket setor (kode `TS-XXXXXX` + QR), lalu mencairkan poin.
 - **Mitra** mendaftarkan warungnya. Setelah admin menyetujui, perannya otomatis jadi mitra. Mitra menimbang, memindai QR atau mengetik kode, lalu menerima atau menolak setoran. Mitra dapat bagian poin per liter.
-- **Pengepul** (peran diberikan admin) melihat drop point dari jerigen paling penuh dan mencatat liter yang diangkut.
-- **Admin** menyetujui drop point, membayar pencairan secara manual, mengubah peran, mengoreksi poin, dan mengatur harga.
+- **Pengepul** mengajukan diri dari halaman Profil, lalu admin menyetujuinya. Pengepul melihat drop point dari jerigen paling penuh dan mencatat liter yang diangkut.
+- **Admin** punya antrean persetujuan di `/admin`: drop point baru, pencairan poin, calon pengepul, dan tiket setoran lewat waktu. Setiap penolakan wajib diberi alasan yang dilihat pengguna, dan setiap tindakan admin tercatat di tab Riwayat (tabel `admin_log`). Admin juga mengubah peran, mengoreksi poin, dan mengatur harga.
 
 Keamanan ada di database, bukan di tampilan:
 
@@ -30,7 +30,7 @@ Keamanan ada di database, bukan di tampilan:
 ### 1. Supabase
 
 1. Buat proyek di [supabase.com](https://supabase.com) (region Singapura paling dekat).
-2. Buka **SQL Editor**, tempel isi `supabase/migrations/20261211000000_init.sql`, lalu jalankan. Kalau memakai Supabase CLI: `supabase link` lalu `supabase db push`.
+2. Buka **SQL Editor**, tempel isi `supabase/migrations/20261211000000_init.sql`, lalu jalankan. Setelah itu, di tab query baru, tempel dan jalankan `supabase/migrations/20261211010000_admin.sql` (antrean admin, alasan penolakan, riwayat). Keduanya aman dijalankan ulang. Kalau memakai Supabase CLI: `supabase link` lalu `supabase db push`.
 3. Masuk dengan Google: ikuti bagian [Masuk dengan Google](#masuk-dengan-google) di bawah.
 4. **Authentication > URL Configuration**: isi Site URL dengan `https://www.tetesin.cv`, lalu tambahkan Redirect URLs `https://www.tetesin.cv/auth/callback` dan `http://localhost:3000/auth/callback`.
    - Masuk dengan nomor HP tidak wajib. Kalau mau dipakai: **Authentication > Sign In / Providers > Phone**, aktifkan, pilih penyedia SMS (Twilio, MessageBird, Vonage, atau Textlocal) dan isi kuncinya, panjang OTP 6. Kalau tidak dipakai, isi `NEXT_PUBLIC_PHONE_LOGIN=off` di Vercel supaya formulir nomor HP disembunyikan.

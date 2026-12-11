@@ -1,7 +1,8 @@
 export type Role = "kos" | "mitra" | "pengepul" | "admin";
 export type Grade = "A" | "B";
 export type DepositStatus = "menunggu" | "diterima" | "ditolak" | "kedaluwarsa";
-export type DropPointStatus = "menunggu" | "aktif" | "nonaktif";
+export type DropPointStatus = "menunggu" | "aktif" | "nonaktif" | "ditolak";
+export type RequestStatus = "menunggu" | "disetujui" | "ditolak";
 export type PayoutStatus = "diajukan" | "dibayar" | "ditolak";
 export type PayoutMethod = "ewallet" | "pulsa" | "voucher";
 
@@ -38,6 +39,8 @@ export interface DropPoint {
   capacity_liters: number;
   fill_liters: number;
   status: DropPointStatus;
+  review_note?: string | null;
+  reviewed_at?: string | null;
   created_at: string;
 }
 
@@ -89,5 +92,40 @@ export interface Pickup {
   liters: number;
   price_per_liter: number;
   note: string | null;
+  created_at: string;
+}
+
+export interface RoleRequest {
+  id: string;
+  user_id: string;
+  role: Role;
+  note: string;
+  status: RequestStatus;
+  review_note: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+}
+
+export interface AdminOverview {
+  drop_points_pending: number;
+  payouts_pending: number;
+  payouts_pending_points: number;
+  roles_pending: number;
+  deposits_pending: number;
+  deposits_overdue: number;
+  users: number;
+  drop_points_active: number;
+  liters_accepted: number;
+  points_outstanding: number;
+}
+
+export interface AdminLogRow {
+  id: number;
+  actor_id: string | null;
+  action: string;
+  target_type: string;
+  target_id: string | null;
+  note: string | null;
+  detail: Record<string, unknown>;
   created_at: string;
 }

@@ -10,9 +10,16 @@ import NameGate from "@/components/app/NameGate";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   if (!hasSupabaseEnv()) redirect("/masuk");
-  const [{ user, profile }, { lang, t }] = await Promise.all([getSession(), getT()]);
+  const [{ supabase, user, profile }, { lang, t }] = await Promise.all([getSession(), getT()]);
   if (!user) redirect("/masuk");
   if (!profile) redirect("/masuk?error=profil");
+  // Admin melihat jumlah antrean yang menunggu di menu. Gagal diam-diam kalau database belum diperbarui.
+  let pending = 0;
+  if (profile.role === "admin") {
+    const { data } = await supabase.rpc("admin_overview");
+    const o = data as Record<string, number> | null;
+    if (o) pending = Number(o.drop_points_pending) + Number(o.payouts_pending) + Number(o.roles_pending) + Number(o.deposits_overdue);
+  }
   const initial = (profile.name || "?").trim().charAt(0).toUpperCase();
   return (
     <>
@@ -25,7 +32,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         <aside className="side" aria-label={t("Navigasi aplikasi", "App navigation")}>
           <Link className="brand" href="/app">Tetesin<b>.</b></Link>
           <Link className="me" href="/profil"><span className="ava">{initial}</span><span><b>{profile.name || t("Tanpa nama", "No name")}</b><br /><span className="muted">{labels(lang).role[profile.role]}</span></span></Link>
-          <SideNav role={profile.role} />
+          <SideNav role={profile.role} badge={pending} />
           <div className="foot">
             <Prefs className="sidePrefs" />
             <Link className="nv" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 19 3 12l7-7 1.4 1.4L6.8 11H21v2H6.8l4.6 4.6z" /></svg>{t("Ke beranda situs", "Back to the website")}</Link>

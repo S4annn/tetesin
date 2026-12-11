@@ -1,4 +1,4 @@
-import type { Settings, Grade, Role, DepositStatus, DropPointStatus, PayoutStatus, PayoutMethod } from "./types";
+import type { Settings, Grade, Role, DepositStatus, DropPointStatus, PayoutStatus, PayoutMethod, RequestStatus } from "./types";
 import type { Lang } from "./i18n";
 
 const nf = new Intl.NumberFormat("id-ID");
@@ -45,6 +45,8 @@ type Labels = {
   method: Record<PayoutMethod, string>;
   ledger: Record<string, string>;
   dropPoint: Record<DropPointStatus, string>;
+  request: Record<RequestStatus, string>;
+  action: Record<string, string>;
 };
 
 const LABELS: Record<Lang, Labels> = {
@@ -54,7 +56,14 @@ const LABELS: Record<Lang, Labels> = {
     payout: { diajukan: "Diproses", dibayar: "Dibayar", ditolak: "Ditolak" },
     method: { ewallet: "Saldo e-wallet", pulsa: "Pulsa", voucher: "Voucher warung" },
     ledger: { setoran: "Setoran diterima", bagian_mitra: "Bagian mitra", pencairan: "Pencairan", pencairan_batal: "Pencairan dibatalkan", koreksi_admin: "Koreksi admin" },
-    dropPoint: { menunggu: "Menunggu tinjauan", aktif: "Aktif", nonaktif: "Nonaktif" },
+    dropPoint: { menunggu: "Menunggu tinjauan", aktif: "Aktif", nonaktif: "Nonaktif", ditolak: "Ditolak" },
+    request: { menunggu: "Menunggu tinjauan", disetujui: "Disetujui", ditolak: "Ditolak" },
+    action: {
+      drop_point_aktif: "Drop point disetujui/diaktifkan", drop_point_ditolak: "Drop point ditolak", drop_point_nonaktif: "Drop point dinonaktifkan",
+      drop_point_menunggu: "Drop point dikembalikan ke antrean", pencairan_dibayar: "Pencairan dibayar", pencairan_ditolak: "Pencairan ditolak",
+      peran_disetujui: "Pengajuan pengepul disetujui", peran_ditolak: "Pengajuan pengepul ditolak", peran_diubah: "Peran diubah",
+      koreksi_poin: "Koreksi poin", harga_diubah: "Harga dan batas diubah", setoran_ditolak: "Tiket setoran ditolak", setoran_kedaluwarsa: "Tiket lewat waktu ditutup",
+    },
   },
   en: {
     role: { kos: "Resident", mitra: "Drop point partner", pengepul: "Collector", admin: "Admin" },
@@ -62,7 +71,14 @@ const LABELS: Record<Lang, Labels> = {
     payout: { diajukan: "Processing", dibayar: "Paid", ditolak: "Rejected" },
     method: { ewallet: "E-wallet balance", pulsa: "Phone credit", voucher: "Shop voucher" },
     ledger: { setoran: "Deposit accepted", bagian_mitra: "Partner share", pencairan: "Cash-out", pencairan_batal: "Cash-out cancelled", koreksi_admin: "Admin correction" },
-    dropPoint: { menunggu: "Awaiting review", aktif: "Active", nonaktif: "Inactive" },
+    dropPoint: { menunggu: "Awaiting review", aktif: "Active", nonaktif: "Inactive", ditolak: "Rejected" },
+    request: { menunggu: "Awaiting review", disetujui: "Approved", ditolak: "Rejected" },
+    action: {
+      drop_point_aktif: "Drop point approved/activated", drop_point_ditolak: "Drop point rejected", drop_point_nonaktif: "Drop point deactivated",
+      drop_point_menunggu: "Drop point moved back to the queue", pencairan_dibayar: "Cash-out paid", pencairan_ditolak: "Cash-out rejected",
+      peran_disetujui: "Collector request approved", peran_ditolak: "Collector request rejected", peran_diubah: "Role changed",
+      koreksi_poin: "Point correction", harga_diubah: "Prices and limits changed", setoran_ditolak: "Deposit ticket rejected", setoran_kedaluwarsa: "Overdue tickets closed",
+    },
   },
 };
 export const labels = (lang: Lang = "id") => LABELS[lang];
@@ -105,6 +121,13 @@ const DB_EN: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^Tidak bisa setor ke drop point milik sendiri/, () => "You can't deposit at your own drop point"],
   [/^Tulis alasan penolakan/, () => "Write the reason for rejecting"],
   [/^Tulis catatan koreksi/, () => "Write a note for the correction"],
+  [/^Tulis alasan untuk pemilik drop point/, () => "Write a reason for the drop point owner"],
+  [/^Pengajuanmu masih ditinjau admin/, () => "Your request is still being reviewed"],
+  [/^Pengajuan sudah (.+)/, (m) => `This request is already ${m[1]}`],
+  [/^Pengajuan tidak ditemukan/, () => "Request not found"],
+  [/^Kamu sudah punya peran ini/, () => "You already have this role"],
+  [/^Ceritakan singkat usaha pengepulmu/, () => "Tell us briefly about your collecting business (at least 10 letters)"],
+  [/^Tidak bisa menurunkan peran admin sendiri/, () => "You can't remove your own admin role"],
 ];
 
 export function errorMessage(e: unknown, lang: Lang = "id"): string {
@@ -116,3 +139,11 @@ export function errorMessage(e: unknown, lang: Lang = "id"): string {
   if (en) for (const [re, f] of DB_EN) { const x = m.match(re); if (x) return f(x); }
   return m;
 }
+
+export const DP_TAG: Record<DropPointStatus, string> = { menunggu: "wait", aktif: "ok", nonaktif: "red", ditolak: "red" };
+
+// Fungsi database dari migrasi admin belum dijalankan di Supabase.
+export const missingFn = (e: unknown) => {
+  const x = e as { code?: string; message?: string } | null;
+  return x?.code === "PGRST202" || x?.code === "42883" || /Could not find the function|does not exist/i.test(x?.message ?? "");
+};

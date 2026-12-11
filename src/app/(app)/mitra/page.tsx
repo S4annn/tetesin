@@ -4,7 +4,7 @@ import Link from "next/link";
 import PageHead from "@/components/app/PageHead";
 import VerifyPanel from "./VerifyPanel";
 import { requireProfile } from "@/lib/auth";
-import { dateTime, labels, liters } from "@/lib/format";
+import { dateTime, DP_TAG, labels, liters } from "@/lib/format";
 import type { Deposit, DropPoint } from "@/lib/types";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -50,7 +50,7 @@ export default async function MitraPage({ searchParams }: PageProps<"/mitra">) {
               <h2 style={{ fontSize: 22 }}>{t("Jerigen", "Jerrycans")}</h2>
               {mine.map((d) => {
                 const pct = Math.min(100, (Number(d.fill_liters) / Number(d.capacity_liters)) * 100);
-                return <div key={d.id} style={{ marginTop: 8 }}><b>{d.name}</b> <span className="muted">{labels(lang).dropPoint[d.status]}</span><div className="meter"><i className={pct >= 90 ? "full" : ""} style={{ width: `${pct}%` }} /></div><span className="muted">{liters(Number(d.fill_liters))} {t("dari", "of")} {liters(Number(d.capacity_liters))}</span></div>;
+                return <div key={d.id} style={{ marginTop: 8 }}><b>{d.name}</b> <span className={`tag ${DP_TAG[d.status]}`}>{labels(lang).dropPoint[d.status]}</span><div className="meter"><i className={pct >= 90 ? "full" : ""} style={{ width: `${pct}%` }} /></div><span className="muted">{liters(Number(d.fill_liters))} {t("dari", "of")} {liters(Number(d.capacity_liters))}</span></div>;
               })}
             </div>
           </div>

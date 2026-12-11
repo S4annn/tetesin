@@ -3,7 +3,7 @@ import { getT } from "@/lib/i18n.server";
 import PageHead from "@/components/app/PageHead";
 import DropPointForm from "./DropPointForm";
 import { requireProfile } from "@/lib/auth";
-import { date, labels, liters } from "@/lib/format";
+import { date, dateTime, DP_TAG, labels, liters } from "@/lib/format";
 import type { DropPoint } from "@/lib/types";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -25,9 +25,12 @@ export default async function DaftarMitraPage() {
           <h2 style={{ fontSize: 22 }}>{t("Pengajuanmu", "Your submissions")}</h2>
           <div className="list">{mine.map((d) => (
             <div className="it" key={d.id}>
-              <span className="av">{d.status === "aktif" ? "✓" : "…"}</span>
-              <div><b>{d.name}</b><br /><span className="muted">{d.address} · {t("kapasitas", "capacity")} {liters(Number(d.capacity_liters))} · {t("diajukan", "submitted")} {date(d.created_at, lang)}</span></div>
-              <span className={`tag ${d.status === "aktif" ? "ok" : d.status === "menunggu" ? "wait" : "red"}`}>{labels(lang).dropPoint[d.status]}</span>
+              <span className="av">{d.status === "aktif" ? "✓" : d.status === "menunggu" ? "…" : "!"}</span>
+              <div><b>{d.name}</b><br /><span className="muted">{d.address} · {t("kapasitas", "capacity")} {liters(Number(d.capacity_liters))} · {t("diajukan", "submitted")} {date(d.created_at, lang)}</span>
+                {d.status === "menunggu" && <><br /><span className="muted">{t("Admin sedang meninjau. Statusnya berubah di sini setelah diputuskan.", "An admin is reviewing it. The status updates here once decided.")}</span></>}
+                {d.review_note && d.status !== "menunggu" && <div className={`rnote ${d.status === "aktif" ? "ok" : "red"}`}><b>{t("Catatan admin", "Admin note")}{d.reviewed_at ? ` · ${dateTime(d.reviewed_at, lang)}` : ""}</b>{d.review_note}</div>}
+              </div>
+              <span className={`tag ${DP_TAG[d.status]}`}>{labels(lang).dropPoint[d.status]}</span>
             </div>
           ))}</div>
         </div>

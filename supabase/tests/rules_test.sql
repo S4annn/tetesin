@@ -152,4 +152,37 @@ reset role;
 update public.deposits set expires_at = now() - interval '1 minute' where status = 'menunggu';
 select t.eq(public.expire_old_deposits(), 1, 'setoran lewat batas waktu ditandai kedaluwarsa');
 
+-- ===== antrean admin (migrasi 20261211010000_admin.sql)
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000b', false);
+insert into public.drop_points (name, address, hours, lat, lng) values ('Laundry Kilat', 'Jl. Melati 2', '08-20', -7.77, 110.38);
+select t.fails($$select public.request_role('pengepul', 'pendek')$$, 'minimal 10');
+select t.eq((select status from public.request_role('pengepul', 'Pengepul jelantah wilayah Sleman, punya pikap')), 'menunggu', 'kos mengajukan jadi pengepul');
+select t.fails($$select public.request_role('pengepul', 'Pengepul jelantah wilayah Sleman lagi')$$, 'masih ditinjau');
+select t.fails($$select public.admin_overview()$$, 'Khusus admin');
+select t.fails($$select * from public.admin_users()$$, 'Khusus admin');
+select t.eq((select count(*)::int from public.admin_log), 0, 'bukan admin tidak melihat riwayat admin');
+reset role;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000e', false);
+select t.fails($$select public.set_drop_point_status((select id from public.drop_points where name = 'Laundry Kilat'), 'ditolak')$$, 'alasan');
+select public.set_drop_point_status((select id from public.drop_points where name = 'Laundry Kilat'), 'ditolak', 'Lokasi di luar area uji coba');
+select t.eq((select (admin_overview()->>'roles_pending')::int), 1, 'ringkasan admin menghitung pengajuan pengepul');
+select t.fails($$select public.review_role_request((select id from public.role_requests), false)$$, 'alasan');
+select public.review_role_request((select id from public.role_requests), true, null);
+select t.fails($$select public.set_user_role('00000000-0000-0000-0000-00000000000e', 'kos')$$, 'admin sendiri');
+select t.eq((select price_per_liter from public.update_settings('{"price_per_liter": 7500}')), 7500, 'admin mengubah harga lewat fungsi');
+select t.eq((select count(*)::int from public.admin_users('kilat')), 0, 'cari pengguna admin');
+select t.eq((select count(*)::int from public.admin_log), 6, 'semua tindakan admin tercatat di riwayat');
+reset role;
+select t.eq((select role::text from public.profiles where id = '00000000-0000-0000-0000-00000000000b'), 'pengepul', 'pengajuan disetujui, peran jadi pengepul');
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000b', false);
+select t.eq((select status::text || ':' || review_note from public.drop_points where name = 'Laundry Kilat'), 'ditolak:Lokasi di luar area uji coba', 'pemilik melihat alasan penolakan');
+select t.eq((select status from public.role_requests), 'disetujui', 'pemohon melihat status pengajuan');
+select t.fails($$update public.drop_points set review_note = 'ok' where name = 'Laundry Kilat'$$, 'permission denied');
+reset role;
+
 \echo SEMUA UJI LULUS
