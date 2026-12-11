@@ -32,7 +32,7 @@ Keamanan ada di database, bukan di tampilan:
 1. Buat proyek di [supabase.com](https://supabase.com) (region Singapura paling dekat).
 2. Buka **SQL Editor**, tempel isi `supabase/migrations/20261211000000_init.sql`, lalu jalankan. Kalau memakai Supabase CLI: `supabase link` lalu `supabase db push`.
 3. **Authentication > Sign In / Providers > Phone**: aktifkan, pilih penyedia SMS (Twilio, MessageBird, Vonage, atau Textlocal) dan isi kuncinya. Panjang OTP: 6. Tanpa penyedia SMS, kode tidak terkirim dan pengguna tidak bisa masuk.
-4. **Authentication > URL Configuration**: isi Site URL dengan domain situs.
+4. **Authentication > URL Configuration**: isi Site URL dengan `https://tetesin.cv`.
 5. Jadwalkan kedaluwarsa tiket (Database > Extensions > aktifkan `pg_cron`), lalu jalankan di SQL Editor:
    ```sql
    select cron.schedule('kedaluwarsa-tiket', '*/30 * * * *', 'select public.expire_old_deposits()');
@@ -46,16 +46,25 @@ Keamanan ada di database, bukan di tampilan:
    ```
    Peran memang dikunci, bahkan dari SQL Editor, kecuali dengan baris `set_config` di atas.
 
-### 2. Vercel
+### 2. Vercel dan domain tetesin.cv
 
-1. Impor repo ini di [vercel.com/new](https://vercel.com/new). Framework terdeteksi otomatis.
-2. Isi Environment Variables sesuai `.env.example`. Kunci ada di Supabase > Project Settings > API Keys:
+1. Buka [vercel.com/new](https://vercel.com/new), impor repo `S4annn/tetesin` (branch `main`). Framework Next.js terdeteksi otomatis, tidak perlu mengubah pengaturan build.
+2. Sebelum klik Deploy, isi Environment Variables (kunci ada di Supabase > Project Settings > API Keys):
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
    - `SUPABASE_SECRET_KEY` (rahasia, untuk fitur hapus akun)
-   - `NEXT_PUBLIC_SITE_URL`
    - `NEXT_PUBLIC_CONTACT_EMAIL`
-3. Deploy, lalu pasang domain di Project > Settings > Domains.
+   - `NEXT_PUBLIC_SITE_URL` tidak wajib: kalau kosong, situs memakai `https://tetesin.cv`.
+3. Deploy. Setiap push ke `main` akan dideploy ulang otomatis.
+4. Project > Settings > Domains: tambahkan `tetesin.cv` dan `www.tetesin.cv` (arahkan `www` ke `tetesin.cv`).
+5. Di tempat kamu membeli domain, isi DNS persis seperti yang ditampilkan Vercel. Biasanya:
+   - `A` untuk `@` ke `76.76.21.21`
+   - `CNAME` untuk `www` ke `cname.vercel-dns.com`
+
+   Sertifikat HTTPS dibuat otomatis setelah DNS tersambung (bisa beberapa menit sampai beberapa jam).
+6. Di Supabase > Authentication > URL Configuration, isi Site URL dengan `https://tetesin.cv`.
+
+Kalau kunci Supabase belum diisi, situs tetap bisa dideploy: landing page tampil dengan harga contoh, dan halaman masuk menjelaskan bahwa server belum tersambung. Setelah kunci diisi, klik Redeploy di Vercel.
 
 ### 3. Sebelum dibuka untuk umum
 

@@ -54,7 +54,7 @@ for (const mobile of [false, true]) {
     await p.click("nav a[href='#cara']"); await p.waitForTimeout(800);
     expect(!(await p.evaluate(() => document.querySelector(".lnav").classList.contains("over"))), "navbar jadi kapsul putih setelah gulir");
     await p.click("summary:has-text('Berapa minimal')"); expect(await p.isVisible("text=10 liter per hari"), "FAQ terbuka, batas harian dari settings");
-    await p.click(".motion"); expect((await p.textContent(".motion")) === "Putar animasi", "tombol jeda animasi");
+    expect((await p.locator(".motion").count()) === 0, "tanpa tombol jeda animasi");
   }
   await p.click("button.go"); await p.waitForURL(/\/masuk\?next=%2Fpeta/); ok(`landing ${tag}: tombol cari ke /masuk?next=/peta`);
   await c.close();

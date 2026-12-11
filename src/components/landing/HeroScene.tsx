@@ -8,9 +8,6 @@ import type { StillKey } from "./Still";
 export default function HeroScene() {
   const cvRef = useRef<HTMLCanvasElement>(null);
   const [loading, setLoading] = useState(true);
-  const [canPause, setCanPause] = useState(false);
-  const [paused, setPaused] = useState(false);
-  const ctl = useRef<{ toggle: (run: boolean) => void } | null>(null);
 
   useEffect(() => {
     let disposed = false;
@@ -126,7 +123,8 @@ export default function HeroScene() {
 
       // kamera: dolly masuk 2,4 detik saat pertama tampil, lalu ikut sedikit gerak kursor
       const tI = performance.now();
-      let mx = 0, my = 0, loop = false, running = !reduce, visible = true, t0 = performance.now(), raf = 0;
+      const running = !reduce, t0 = performance.now();
+      let mx = 0, my = 0, loop = false, visible = true, raf = 0;
       function draw() {
         const vw = cv!.clientWidth, d = vw > 820 ? (vw < 1200 ? 2.05 : 1.8) : (vw < 600 ? 2.35 : 2.1);
         const e = reduce ? 1 : Math.min(1, (performance.now() - tI) / 2400), q = Math.pow(1 - e, 3), k = 1 + 0.45 * q, an = -0.7 * q;
@@ -150,8 +148,6 @@ export default function HeroScene() {
       io.observe(cv);
       const onMove = (e: PointerEvent) => { const r = hero.getBoundingClientRect(); mx = (e.clientX - r.left) / r.width - 0.5; my = (e.clientY - r.top) / r.height - 0.5; if (!loop) draw(); };
       hero.addEventListener("pointermove", onMove);
-      ctl.current = { toggle: (run) => { running = run; if (run && !loop) { t0 = performance.now(); raf = requestAnimationFrame(tick); } } };
-      if (!reduce) setCanPause(true);
       document.fonts?.ready.then(() => { if (disposed) return; paintSign(); tex.needsUpdate = true; if (!loop) draw(); });
 
       // Gambar diam untuk bagian di bawah hero: objek yang sama dirender sekali ke PNG, jadi satu halaman memakai satu dunia.
@@ -205,12 +201,6 @@ export default function HeroScene() {
     <>
       <canvas id="three" ref={cvRef} aria-hidden="true" />
       {loading && <p className="load3d">Memuat ilustrasi 3D...</p>}
-      {canPause && (
-        <button className="motion" type="button" aria-pressed={paused}
-          onClick={() => { const p = !paused; setPaused(p); ctl.current?.toggle(!p); }}>
-          {paused ? "Putar animasi" : "Jeda animasi"}
-        </button>
-      )}
     </>
   );
 }
