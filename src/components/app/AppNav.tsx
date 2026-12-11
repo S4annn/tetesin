@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 import type { Role } from "@/lib/types";
 import { useLang } from "@/components/prefs/LangProvider";
 
@@ -22,33 +23,46 @@ function visible(role: Role) {
   return ITEMS.filter((i) => !i.roles || i.roles.includes(role) || role === "admin");
 }
 
+// Menu langsung menandai tujuan saat diklik, sebelum halaman baru selesai dimuat, supaya klik terasa direspons.
+function useNavPath() {
+  const path = usePathname();
+  // Tanda "sedang menuju" hanya berlaku selama masih di halaman asal klik; begitu alamat berubah, hilang sendiri.
+  const [going, setGoing] = useState<{ to: string; from: string } | null>(null);
+  const pending = going && going.from === path ? going.to : null;
+  const go = (href: string) => (e: React.MouseEvent) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    if (href !== path) setGoing({ to: href, from: path });
+  };
+  return { path: pending ?? path, go, pending };
+}
+
 const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
 
 export function SideNav({ role }: { role: Role }) {
-  const path = usePathname();
+  const { path, go, pending } = useNavPath();
   const { t } = useLang();
   return (
     <nav aria-label={t("Menu aplikasi", "App menu")}>
       {visible(role).map((i) => {
         const on = path === i.href || (i.href !== "/app" && path.startsWith(i.href + "/") && !(i.href === "/mitra" && path.startsWith("/mitra/daftar")));
-        return <Link key={i.href} className={`nv${on ? " on" : ""}`} href={i.href} aria-current={on ? "page" : undefined}><Icon d={i.icon} />{t(i.label, i.en)}</Link>;
+        return <Link key={i.href} className={`nv${on ? " on" : ""}${pending === i.href ? " go" : ""}`} href={i.href} onClick={go(i.href)} aria-current={on ? "page" : undefined}><Icon d={i.icon} />{t(i.label, i.en)}</Link>;
       })}
       {role === "kos" && (
-        <Link className={`nv${path === "/mitra/daftar" ? " on" : ""}`} href="/mitra/daftar"><Icon d="M3 9l2-5h14l2 5zM4 10h16v10h-6v-6h-4v6H4z" />{t("Jadi mitra", "Become a partner")}</Link>
+        <Link className={`nv${path === "/mitra/daftar" ? " on" : ""}${pending === "/mitra/daftar" ? " go" : ""}`} href="/mitra/daftar" onClick={go("/mitra/daftar")}><Icon d="M3 9l2-5h14l2 5zM4 10h16v10h-6v-6h-4v6H4z" />{t("Jadi mitra", "Become a partner")}</Link>
       )}
     </nav>
   );
 }
 
 export function TabBar({ role }: { role: Role }) {
-  const path = usePathname();
+  const { path, go, pending } = useNavPath();
   const { t } = useLang();
   const items = visible(role).filter((i) => i.tab).slice(0, 5);
   return (
     <nav className="tabbar" aria-label={t("Menu aplikasi", "App menu")}>
       {items.map((i) => {
         const on = path === i.href || (i.href !== "/app" && path.startsWith(i.href + "/"));
-        return <Link key={i.href} className={on ? "on" : ""} href={i.href} aria-current={on ? "page" : undefined}><Icon d={i.icon} />{t(i.label, i.en)}</Link>;
+        return <Link key={i.href} className={`${on ? "on" : ""}${pending === i.href ? " go" : ""}`} href={i.href} onClick={go(i.href)} aria-current={on ? "page" : undefined}><Icon d={i.icon} />{t(i.label, i.en)}</Link>;
       })}
     </nav>
   );

@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import { errorMessage } from "@/lib/format";
 import { useLang } from "@/components/prefs/LangProvider";
 
-export default function ProfileForm({ name, isNew, next }: { name: string; isNew: boolean; next: string }) {
+export default function ProfileForm({ userId, name, isNew, next }: { userId: string; name: string; isNew: boolean; next: string }) {
   const router = useRouter();
   const { lang, t: tr } = useLang();
   const [v, setV] = useState(name);
@@ -18,12 +18,11 @@ export default function ProfileForm({ name, isNew, next }: { name: string; isNew
     const t = v.trim();
     if (t.length < 2) { setErr(tr("Nama minimal 2 huruf.", "Name needs at least 2 letters.")); return; }
     setBusy(true); setErr("");
-    const supabase = createClient();
-    const { data: u } = await supabase.auth.getUser();
-    const { error } = await supabase.from("profiles").update({ name: t }).eq("id", u.user?.id ?? "");
-    setBusy(false);
-    if (error) { setErr(errorMessage(error, lang)); return; }
+    const { error } = await createClient().from("profiles").update({ name: t }).eq("id", userId);
+    if (error) { setBusy(false); setErr(errorMessage(error, lang)); return; }
+    // Tombol tetap "Menyimpan..." sampai halaman tujuan terbuka, supaya tidak terlihat diam.
     if (isNew) { router.replace(next); router.refresh(); return; }
+    setBusy(false);
     setOk(tr("Nama tersimpan.", "Name saved.")); router.refresh();
   }
 

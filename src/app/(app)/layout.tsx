@@ -6,6 +6,7 @@ import { SideNav, TabBar } from "@/components/app/AppNav";
 import Prefs from "@/components/prefs/Prefs";
 import { hasSupabaseEnv } from "@/lib/supabase/env";
 import { getT } from "@/lib/i18n.server";
+import NameGate from "@/components/app/NameGate";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   if (!hasSupabaseEnv()) redirect("/masuk");
@@ -30,7 +31,10 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
             <Link className="nv" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 19 3 12l7-7 1.4 1.4L6.8 11H21v2H6.8l4.6 4.6z" /></svg>{t("Ke beranda situs", "Back to the website")}</Link>
           </div>
         </aside>
-        <main className="main">{children}</main>
+        <main className="main">
+          {!profile.name && <NameGate />}
+          {children}
+        </main>
       </div>
       <TabBar role={profile.role} />
     </>

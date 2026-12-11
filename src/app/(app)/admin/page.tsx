@@ -32,7 +32,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
       {tab === "drop" && <DropTab supabase={supabase} {...P} />}
       {tab === "cair" && <PayoutTab supabase={supabase} {...P} />}
       {tab === "pengguna" && <UserTab supabase={supabase} q={q} {...P} />}
-      {tab === "harga" && <SettingsForm initial={(await loadSettings()).settings} />}
+      {tab === "harga" && <SettingsForm initial={(await loadSettings({ fresh: true })).settings} />}
     </>
   );
 }

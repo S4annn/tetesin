@@ -1,7 +1,7 @@
 import PageHead from "@/components/app/PageHead";
 import ProfileForm from "./ProfileForm";
 import AccountActions from "./AccountActions";
-import { requireProfile } from "@/lib/auth";
+import { nameFromMeta, requireProfile } from "@/lib/auth";
 import { date, displayPhone, labels } from "@/lib/format";
 import { getT } from "@/lib/i18n.server";
 
@@ -15,15 +15,14 @@ export default async function ProfilPage({ searchParams }: PageProps<"/profil">)
   const { lang, t } = await getT();
   const sp = await searchParams;
   // Akun Google membawa nama dari Google; dipakai sebagai isian awal saja.
-  const meta = user.user_metadata ?? {};
-  const suggested = String(meta.full_name ?? meta.name ?? "").trim().slice(0, 40);
+  const suggested = nameFromMeta(user.user_metadata);
   const isNew = sp.baru === "1" || !profile.name;
   const n = typeof sp.next === "string" && sp.next.startsWith("/") && !sp.next.startsWith("//") ? sp.next : "/app";
   return (
     <>
       <PageHead title={isNew ? t("Lengkapi akun", "Finish your account") : t("Profil", "Profile")} sub={isNew ? t("Satu langkah lagi: isi nama panggilanmu.", "One more step: tell us what to call you.") : t("Data akun dan pengaturan.", "Account details and settings.")} />
       <div className="split">
-        <ProfileForm name={profile.name || suggested} isNew={isNew} next={n} />
+        <ProfileForm userId={user.id} name={profile.name || suggested} isNew={isNew} next={n} />
         <div className="card">
           <dl className="kv">
             {user.email && <><dt>Email</dt><dd>{user.email}</dd></>}

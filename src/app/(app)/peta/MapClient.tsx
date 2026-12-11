@@ -7,11 +7,12 @@ import { createClient } from "@/lib/supabase/client";
 import { distance, errorMessage, liters } from "@/lib/format";
 import type { NearDropPoint } from "@/lib/types";
 import { useLang } from "@/components/prefs/LangProvider";
+import { geoMessage, locateDevice, type GeoFail } from "@/lib/geo";
 
 const FALLBACK = { lat: -6.1754, lng: 106.8272 }; // titik awal peta (Jakarta) sebelum lokasi diketahui
 type Pt = { lat: number; lng: number };
 
-export default function MapClient({ kos, canSetor }: { kos: Pt | null; canSetor: boolean }) {
+export default function MapClient({ userId, kos, canSetor }: { userId: string; kos: Pt | null; canSetor: boolean }) {
   const router = useRouter();
   const { lang, t } = useLang();
   const [here, setHere] = useState<Pt | null>(kos);
@@ -35,20 +36,17 @@ export default function MapClient({ kos, canSetor }: { kos: Pt | null; canSetor:
   }, [origin.lat, origin.lng, lang]);
 
   function locate() {
-    if (!navigator.geolocation) { setErr(t("Browser ini tidak mendukung lokasi. Klik peta untuk memilih titik.", "This browser doesn't support location. Click the map to pick a spot.")); return; }
-    setBusy(true); setErr("");
-    navigator.geolocation.getCurrentPosition(
-      (pos) => { setBusy(false); setPick(null); setHere({ lat: pos.coords.latitude, lng: pos.coords.longitude }); setMsg(""); },
-      () => { setBusy(false); setErr(t("Izin lokasi ditolak atau tidak tersedia. Klik peta untuk memilih titik kos.", "Location permission was denied or isn't available. Click the map to pick where you live.")); },
-      { enableHighAccuracy: true, timeout: 10000 },
+    setBusy(true); setErr(""); setMsg(t("Mencari lokasimu...", "Finding your location..."));
+    locateDevice().then(
+      (p) => { setBusy(false); setPick(null); setMsg(""); setHere(p); },
+      (f: GeoFail) => { setBusy(false); setMsg(""); setErr(geoMessage(f, t)); },
     );
   }
 
   async function saveKos() {
     const p = pick ?? here; if (!p) return;
     setBusy(true); setErr(""); setMsg("");
-    const { data: u } = await createClient().auth.getUser();
-    const { error } = await createClient().from("profiles").update({ kos_lat: p.lat, kos_lng: p.lng }).eq("id", u.user?.id ?? "");
+    const { error } = await createClient().from("profiles").update({ kos_lat: p.lat, kos_lng: p.lng }).eq("id", userId);
     setBusy(false);
     if (error) { setErr(errorMessage(error, lang)); return; }
     setMsg(t("Lokasi kos tersimpan.", "Home location saved.")); setHere(p); setPick(null); router.refresh();

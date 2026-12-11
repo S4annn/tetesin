@@ -10,13 +10,13 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function PetaPage() {
-  const { profile } = await requireProfile("/peta");
+  const { profile, user } = await requireProfile("/peta");
   const { t } = await getT();
   const kos = profile.kos_lat != null && profile.kos_lng != null ? { lat: profile.kos_lat, lng: profile.kos_lng } : null;
   return (
     <>
       <PageHead title={t("Peta drop point", "Drop point map")} sub={t("Drop point aktif diurutkan dari yang paling dekat.", "Active drop points, nearest first.")} />
-      <MapClient kos={kos} canSetor={profile.role !== "pengepul"} />
+      <MapClient userId={user.id} kos={kos} canSetor={profile.role !== "pengepul"} />
     </>
   );
 }

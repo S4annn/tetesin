@@ -17,12 +17,13 @@ export default async function MitraPage({ searchParams }: PageProps<"/mitra">) {
   const { lang, t } = await getT();
   const kode = typeof sp.kode === "string" ? sp.kode : "";
   const { supabase, user } = await requireProfile("/mitra", ["mitra"]);
-  const { data: dps } = await supabase.from("drop_points").select("*").eq("owner_id", user.id);
+  // Dua kueri sekaligus: drop point milik sendiri, dan tiket menunggu untuk drop point itu.
+  const [{ data: dps }, { data: pend, error }] = await Promise.all([
+    supabase.from("drop_points").select("*").eq("owner_id", user.id),
+    supabase.from("deposits").select("*, drop_points!inner(owner_id)").eq("drop_points.owner_id", user.id).eq("status", "menunggu")
+      .gt("expires_at", new Date().toISOString()).order("created_at", { ascending: true }).limit(50),
+  ]);
   const mine = (dps ?? []) as DropPoint[];
-  const ids = mine.map((d) => d.id);
-  const { data: pend, error } = ids.length
-    ? await supabase.from("deposits").select("*").in("drop_point_id", ids).eq("status", "menunggu").gt("expires_at", new Date().toISOString()).order("created_at", { ascending: true }).limit(50)
-    : { data: [] as Deposit[], error: null };
   const pending = (pend ?? []) as Deposit[];
   const name = new Map(mine.map((d) => [d.id, d.name]));
 

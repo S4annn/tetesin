@@ -326,3 +326,18 @@ textarea{width:100%;font:16px var(--ff);padding:11px 13px;border-radius:12px;bor
 @media(max-width:1000px){.lnav .btn{margin-left:0}.lnav nav~.navPrefs{margin-left:auto}.lnav .pref{width:40px;height:40px}}
 @media(max-width:400px){.lnav .wrap{padding-left:14px;gap:6px}.lnav .brand{font-size:22px}.lnav .btn.sm{padding:8px 12px}.prefs{gap:4px}.lnav .pref,.topPrefs .pref{width:38px;height:38px}}
 html[data-theme=dark] .places li svg{background:#eef0f6;border-radius:9px;padding:3px}
+
+/* Pindah menu terasa langsung: tujuan ditandai saat diklik, kerangka halaman tampil selagi data dimuat */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+a.nv.go,.tabbar a.go{position:relative}
+a.nv.go::after,.tabbar a.go::after{content:"";position:absolute;left:12px;right:12px;bottom:4px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--amber),transparent);background-size:200% 100%;animation:navgo 0.9s linear infinite}
+@keyframes navgo{from{background-position:100% 0}to{background-position:-100% 0}}
+.skel{animation:skin .2s ease both .08s}
+@keyframes skin{from{opacity:0}to{opacity:1}}
+.sk{border-radius:14px;background:linear-gradient(90deg,var(--surf2) 0%,var(--line) 50%,var(--surf2) 100%);background-size:200% 100%;animation:skw 1.2s ease-in-out infinite}
+.sk-h{height:40px;width:min(320px,70%);margin-top:6px}
+.sk-s{height:16px;width:min(260px,55%);margin-top:12px;border-radius:8px}
+.sk-card{height:220px;border-radius:22px}
+@keyframes skw{from{background-position:100% 0}to{background-position:-100% 0}}
+.namegate{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px}
+@media(prefers-reduced-motion:reduce){.sk,a.nv.go::after,.tabbar a.go::after{animation:none}}

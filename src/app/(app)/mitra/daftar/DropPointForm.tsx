@@ -5,6 +5,7 @@ import { Map } from "@/components/map";
 import { createClient } from "@/lib/supabase/client";
 import { errorMessage } from "@/lib/format";
 import { useLang } from "@/components/prefs/LangProvider";
+import { geoMessage, locateDevice, type GeoFail } from "@/lib/geo";
 
 type Pt = { lat: number; lng: number };
 const FALLBACK = { lat: -6.1754, lng: 106.8272 };
@@ -20,10 +21,12 @@ export default function DropPointForm({ start }: { start: Pt | null }) {
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value });
 
+  const [finding, setFinding] = useState(false);
   function locate() {
-    navigator.geolocation?.getCurrentPosition(
-      (p) => { const q = { lat: p.coords.latitude, lng: p.coords.longitude }; setPt(q); setCenter(q); },
-      () => setErr(t("Izin lokasi ditolak. Klik peta untuk menandai lokasi.", "Location permission denied. Click the map to mark the spot.")),
+    setFinding(true); setErr("");
+    locateDevice().then(
+      (q) => { setFinding(false); setPt(q); setCenter(q); },
+      (f: GeoFail) => { setFinding(false); setErr(geoMessage(f, t)); },
     );
   }
 
@@ -63,7 +66,7 @@ export default function DropPointForm({ start }: { start: Pt | null }) {
       </div>
       <div className="stack">
         <Map center={center} pins={pt ? [{ id: "pick", ...pt, label: t("Lokasi drop point", "Drop point location"), kind: "pick" }] : []} onPick={(lat, lng) => setPt({ lat, lng })} label={t("Pilih lokasi drop point", "Choose the drop point location")} />
-        <div className="row" style={{ marginTop: 0 }}><button className="btn sec sm" type="button" onClick={locate}>{t("Pakai lokasi saya", "Use my location")}</button></div>
+        <div className="row" style={{ marginTop: 0 }}><button className="btn sec sm" type="button" onClick={locate} disabled={finding}>{finding ? t("Mencari lokasi...", "Finding location...") : t("Pakai lokasi saya", "Use my location")}</button></div>
         <p className="muted" style={{ margin: 0 }}>{pt ? t("Lokasi ditandai. Klik peta lagi untuk memindahkan.", "Location marked. Click the map again to move it.") : t("Klik peta tepat di lokasi tempatmu.", "Click the map exactly where your place is.")}</p>
       </div>
     </form>
