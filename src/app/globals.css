@@ -645,3 +645,10 @@ footer nav a{color:#d8dbf0;text-decoration:none;min-height:32px;display:flex;ali
 @media(max-width:640px){footer .fgridx{grid-template-columns:1fr 1fr}.fbrand{grid-column:1/-1}.grades{grid-template-columns:minmax(0,1fr)}.stats>div{padding:16px 18px}}
 @media(prefers-reduced-motion:reduce){.pilot i,.fpilot i,.load3d i,.in0{animation:none}}
 @media(max-width:420px){.places ul{gap:12px 18px}.places li{font-size:16px}}
+
+/* Halaman masuk: tombol kembali ke halaman depan, sejajar tombol bahasa dan tema */
+.authPrefs{display:flex;align-items:center;gap:6px}
+.backHome{display:inline-flex;align-items:center;gap:6px;height:42px;padding:0 16px 0 12px;border-radius:21px;background:var(--surf2);color:var(--ink);font-weight:700;font-size:14px;text-decoration:none;white-space:nowrap;transition:background .2s}
+.backHome:hover{background:var(--line)}
+.backHome svg{width:18px;height:18px;fill:currentColor;flex:none}
+@media(max-width:420px){.backHome{width:42px;padding:0;justify-content:center}.backHome span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}

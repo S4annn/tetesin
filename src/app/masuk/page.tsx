@@ -24,7 +24,13 @@ export default async function MasukPage({ searchParams }: PageProps<"/masuk">) {
   }
   return (
     <div className="auth">
-      <Prefs className="authPrefs" />
+      <div className="authPrefs">
+        <Link className="backHome" href="/">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 19 3 12l7-7 1.4 1.4L6.8 11H21v2H6.8l4.6 4.6z" /></svg>
+          <span>{t("Kembali ke beranda", "Back to home")}</span>
+        </Link>
+        <Prefs />
+      </div>
       <div className="art">
         <div className="artTop"><Link className="brand" href="/">Tetesin<b>.</b></Link></div>
         <svg className="jer" viewBox="0 0 120 150" aria-hidden="true">
