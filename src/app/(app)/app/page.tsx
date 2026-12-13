@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { WA_NUMBER, waLink } from "@/lib/contact";
 import { getT } from "@/lib/i18n.server";
 import Link from "next/link";
 import { requireProfile } from "@/lib/auth";
@@ -79,6 +80,9 @@ export default async function Dashboard() {
   const rows = (deps.data ?? []) as Row[];
   const totalL = ((done.data ?? []) as { liters_verified: number | null }[]).reduce((a, r) => a + Number(r.liters_verified ?? 0), 0);
   const tickets = done.count ?? 0;
+  const impactComplete = !done.error && tickets <= (done.data?.length ?? 0);
+  const milestones = [1, 5, 10, 25, 50, 100];
+  const nextMilestone = milestones.find((m) => m > totalL);
   const now = new Date().toISOString();
   const active = rows.find((r) => r.status === "menunggu" && r.expires_at > now);
   const owned = (mine.data ?? []) as Mine[];
@@ -145,12 +149,31 @@ export default async function Dashboard() {
         <div className="dimpact">
           <p className="lbl">{t("Dampakmu", "Your impact")}</p>
           <div className="dfigs">
-            <div><b>{liters(totalL)}</b><span>{t("jelantah tidak masuk selokan", "of oil kept out of drains")}</span></div>
-            <div><b>{num(tickets)}</b><span>{t("setoran diterima", "deposits accepted")}</span></div>
-            <div><b>{rupiah(Math.round(totalL * settings.price_per_liter * settings.depositor_share / 100))}</b><span>{t("perkiraan nilai yang kamu dapat", "estimated value you earned")}</span></div>
+            <div><b>{done.error ? "—" : `${impactComplete ? "" : "≥ "}${liters(totalL)}`}</b><span>{t("jelantah diterima mitra", "used oil accepted by partners")}</span></div>
+            <div><b>{done.error ? "—" : num(tickets)}</b><span>{t("setoran diterima", "deposits accepted")}</span></div>
+            <div><b>{rupiah(points * settings.rupiah_per_point)}</b><span>{t("nilai saldo poin saat ini", "current points balance value")}</span></div>
           </div>
         </div>
       </section>
+
+      {!done.error && canDeposit && (
+        <section className="card impact-milestone" aria-labelledby="milestone-title">
+          <p className="eyebrow">{t("Langkah kecil, dampak nyata", "Small steps, real impact")}</p>
+          <h2 id="milestone-title" className="dsec">{t("Pencapaian jelantahmu", "Your oil milestones")}</h2>
+          <div className="milestone-grid">
+            {milestones.map((m) => <div key={m} className={totalL >= m ? "milestone earned" : "milestone"}><b>{m} L</b><span>{totalL >= m ? t("Tercapai", "Achieved") : t("Target", "Goal")}</span></div>)}
+          </div>
+          <p className="muted">{nextMilestone ? t(`Target berikutnya: ${nextMilestone} liter.`, `Next milestone: ${nextMilestone} litres.`) : t("Semua target tercapai!", "All milestones achieved!")}</p>
+          <p className="muted">{t("Pencapaian berdasarkan setoran diterima; tidak menambah saldo poin.", "Milestones are based on accepted deposits and do not add points.")}</p>
+        </section>
+      )}
+      {canDeposit && WA_NUMBER && (
+        <section className="card">
+          <h2 className="dsec">{t("Punya jelantah usaha?", "Have business cooking oil?")}</h2>
+          <p>{t("Konsultasikan jumlah minyak dan lokasi untuk mengetahui kemungkinan penjemputan. Jadwal dan biaya dikonfirmasi oleh tim.", "Discuss your volume and location to check pickup availability. Our team confirms timing and fees.")}</p>
+          <a className="btn sec" href={waLink(t("Halo Tetesin, saya ingin bertanya tentang penjemputan jelantah usaha.", "Hi Tetesin, I'd like to ask about business oil pickup."))} target="_blank" rel="noopener noreferrer">{t("Tanya penjemputan", "Ask about pickup")}</a>
+        </section>
+      )}
 
       {active && (
         <Link className="dticket" href={`/tiket/${active.code}`}>
