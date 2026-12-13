@@ -76,6 +76,10 @@ export default async function Home() {
             <p className="lead in1">{en
               ? <>Drop off used cooking oil from your home, boarding house or business at a nearby drop point and swap the points for {EW} balance. Collectors pick up when the jerrycan is full.</>
               : <>Setor minyak goreng bekas dari rumah, kos, atau usahamu ke drop point terdekat, tukar poinnya jadi saldo {EW}. Pengepul menjemput saat jerigen penuh.</>}</p>
+            <div className="hero-actions row">
+              <Link className="btn" href={start}>{loggedIn ? openApp : t("Mulai setor jelantah", "Start depositing oil")}</Link>
+              <a className="btn sec" href="#mitra">{t("Jadi mitra", "Become a partner")}</a>
+            </div>
           </div>
         </section>
         <Finder settings={settings} live={live} loggedIn={loggedIn} />
