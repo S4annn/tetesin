@@ -3,17 +3,26 @@
 // psql ke DATABASE_URL, dan paket playwright (npm i -D playwright, atau PW=/path/ke/playwright).
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)(process.env.PW || "playwright");
-import { execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 const BASE = process.env.BASE_URL || "http://localhost:3000";
 const DB = process.env.DATABASE_URL || "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
-const SQL = (q) => execSync(`psql "${DB}" -Atc "${q}"`).toString().trim();
+// Reset is destructive: only permit explicitly local test endpoints.
+const dbUrl = new URL(DB);
+const appUrl = new URL(BASE);
+const local = (host) => ["localhost", "127.0.0.1", "[::1]"].includes(host);
+if (!["postgres:", "postgresql:"].includes(dbUrl.protocol) || !local(dbUrl.hostname) || dbUrl.port !== "54322" || dbUrl.pathname !== "/postgres" || dbUrl.search || !local(appUrl.hostname) || appUrl.protocol !== "http:") {
+  throw new Error("E2E requires local Supabase on port 54322 and a local HTTP app; production reset is forbidden.");
+}
+if (process.env.ALLOW_E2E_RESET !== "yes") throw new Error("Set ALLOW_E2E_RESET=yes only for a disposable local Supabase database.");
+const SQL = (q) => execFileSync("psql", [DB, "-v", "ON_ERROR_STOP=1", "-Atc", q]).toString().trim();
 const log = [];
 const ok = (m) => { log.push("PASS " + m); console.log("PASS", m); };
 const fail = (m) => { console.log("FAIL", m); throw new Error(m); };
 const expect = (c, m) => (c ? ok(m) : fail(m));
 // SwiftShader: WebGL lewat CPU, supaya adegan 3D juga teruji di mesin tanpa GPU.
 const browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader"] });
-execSync(`psql "${DB}" -q -f ${new URL("./reset.sql", import.meta.url).pathname}`);
+execFileSync("psql", [DB, "-v", "ON_ERROR_STOP=1", "-q", "-f", fileURLToPath(new URL("./reset.sql", import.meta.url))]);
 const errors = [];
 async function ctx(mobile = false) {
   const c = await browser.newContext(mobile ? { viewport: { width: 375, height: 800 }, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 860 } });
