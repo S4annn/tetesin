@@ -652,3 +652,14 @@ footer nav a{color:#d8dbf0;text-decoration:none;min-height:32px;display:flex;ali
 .backHome:hover{background:var(--line)}
 .backHome svg{width:18px;height:18px;fill:currentColor;flex:none}
 @media(max-width:420px){.backHome{width:42px;padding:0;justify-content:center}.backHome span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}
+
+/* Milestones and prominent first actions; use existing theme tokens. */
+.hero-actions{margin-top:20px;flex-wrap:wrap}
+.milestone-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:16px 0}
+.milestone{display:grid;gap:4px;padding:14px 8px;text-align:center;border:1px solid var(--line);border-radius:14px;background:var(--surf2);color:var(--soft)}
+.milestone b{font-size:20px;color:var(--ink)}
+.milestone span{font-size:12px}
+.milestone.earned{background:var(--okP);border-color:var(--ok);color:var(--ok)}
+.milestone.earned b{color:var(--ok)}
+@media(max-width:600px){.milestone-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.hero-actions .btn{max-width:100%}}
+@media(prefers-reduced-motion:reduce){.hero-actions,.milestone{animation:none!important;transition:none!important}}
