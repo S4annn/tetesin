@@ -17,7 +17,7 @@ export default async function TiketPage({ params }: PageProps<"/tiket/[code]">) 
   const { code } = await params;
   const { supabase } = await requireProfile(`/tiket/${code}`);
   const { lang, t } = await getT();
-  const clean = decodeURIComponent(code).toUpperCase();
+  const clean = code.toUpperCase();
   if (!/^TS-[0-9A-F]{6}$/.test(clean)) notFound();
   const { data } = await supabase.from("deposits").select("*, drop_points(name,address,hours,open_24h)").eq("code", clean).maybeSingle();
   if (!data) notFound();
@@ -29,6 +29,15 @@ export default async function TiketPage({ params }: PageProps<"/tiket/[code]">) 
   return (
     <>
       <PageHead title={t("Tiket setor", "Deposit ticket")} sub={waiting ? t("Tunjukkan kode ini ke penjaga drop point.", "Show this code to the drop point attendant.") : t("Tiket ini sudah selesai.", "This ticket is finished.")} />
+      <section className="card" aria-labelledby="trace-title" style={{ marginBottom: 16 }}>
+        <h2 id="trace-title" className="dsec">{t("Perjalanan setoran", "Deposit journey")}</h2>
+        <ol className="trace-list">
+          <li><b>{t("Tiket dibuat", "Ticket created")}</b><span>{dateTime(d.created_at, lang)}</span></li>
+          <li><b>{t("Verifikasi mitra", "Partner verification")}</b><span>{d.status === "diterima" ? t("Diterima", "Accepted") : d.reject_reason ? t("Ditolak", "Rejected") : t("Lihat status tiket", "See ticket status")}{d.verified_at ? ` · ${dateTime(d.verified_at, lang)}` : ""}</span></li>
+          <li><b>{t("Jemput dan rekonsiliasi", "Pickup and reconciliation")}</b><span>{d.points_state === "cair" ? t("Poin masuk dompet", "Points credited") : d.points_state === "hangus" ? t("Poin hangus", "Points forfeited") : d.points_state === "tertahan" ? t("Menunggu jemput", "Awaiting pickup") : t("Belum ada konfirmasi", "Not confirmed")}</span></li>
+          <li><b>{t("Pengolah akhir", "Final processor")}</b><span>{t("Belum ada bukti serah terima pada tiket ini.", "No final handover evidence on this ticket.")}</span></li>
+        </ol>
+      </section>
       <div className="split">
         <div className="card ticket">
           <span className={`tag ${STATUS_TAG[d.status]}`}>{labels(lang).status[d.status]}</span>
