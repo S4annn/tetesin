@@ -30,7 +30,7 @@ Keamanan ada di database, bukan di tampilan:
 ### 1. Supabase
 
 1. Buat proyek di [supabase.com](https://supabase.com) (region Singapura paling dekat).
-2. Buka **SQL Editor**, tempel isi `supabase/migrations/20261211000000_init.sql`, lalu jalankan. Setelah itu, di tab query baru, tempel dan jalankan `supabase/migrations/20261211010000_admin.sql` (antrean admin, alasan penolakan, riwayat). Keduanya aman dijalankan ulang. Kalau memakai Supabase CLI: `supabase link` lalu `supabase db push`.
+2. Gunakan Supabase CLI (`supabase link` lalu `supabase db push`) untuk menerapkan semua migrasi berurutan. Untuk instalasi baru melalui SQL Editor, jalankan setiap berkas di `supabase/migrations/` sesuai urutan nama: init, admin, antifraud, public_stats, dan migrasi berikutnya. Jangan menjalankan ulang migrasi secara manual tanpa memeriksa riwayat dan backup.
 3. Masuk dengan Google: ikuti bagian [Masuk dengan Google](#masuk-dengan-google) di bawah.
 4. **Authentication > URL Configuration**: isi Site URL dengan `https://www.tetesin.cv`, lalu tambahkan Redirect URLs `https://www.tetesin.cv/auth/callback` dan `http://localhost:3000/auth/callback`.
    - Masuk dengan nomor HP tidak wajib. Kalau mau dipakai: **Authentication > Sign In / Providers > Phone**, aktifkan, pilih penyedia SMS (Twilio, MessageBird, Vonage, atau Textlocal) dan isi kuncinya, panjang OTP 6. Kalau tidak dipakai, isi `NEXT_PUBLIC_PHONE_LOGIN=off` di Vercel supaya formulir nomor HP disembunyikan.
@@ -128,7 +128,11 @@ Di Supabase CLI, isi bagian `[auth.sms.test_otp]` di `supabase/config.toml`. Lal
 ```bash
 npm i -D playwright
 npm run build && npm start &
-BASE_URL=http://localhost:3000 DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres npm run test:e2e
+ALLOW_E2E_RESET=yes BASE_URL=http://localhost:3000 DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres npm run test:e2e
 ```
 
 Skrip ini **mengosongkan semua data** di database tersebut (`e2e/reset.sql`). Jangan arahkan ke database produksi.
+
+## Kesiapan produksi
+
+Lihat [checklist peluncuran](docs/production-readiness.md). CI menjalankan pemeriksaan aplikasi dan database terisolasi pada pull request. Manifest web app disediakan tanpa cache offline data pribadi. E2E tetap harus dijalankan di lingkungan lokal.
